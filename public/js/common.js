@@ -31,7 +31,7 @@ if(publicPage){
  document.body.classList.add('nc-editorial-v12');
  const header=document.querySelector('.site-header'),brand=header?.querySelector('.brand');
  header?.classList.add('nc-masthead');
- if(brand&&!brand.querySelector('.brand-seal'))brand.innerHTML='<img class="brand-seal" src="/images/logo.svg" alt="COMUNICANEA+"><span class="brand-text"><span class="brand-title">COMUNICA<strong>NEA+</strong></span><small>Información sin fronteras</small></span>';
+ if(brand&&!brand.querySelector('.brand-seal'))brand.innerHTML='<img class="brand-seal" src="/images/logo.svg?v=cnplus-celeste1" alt="COMUNICANEA+"><span class="brand-text"><span class="brand-title">COMUNICA<strong>NEA+</strong></span><small>Información sin fronteras</small></span>';
  mountRadio();mountEditorialBar();renderHeaderSocial();
 }
 async function loadPublicSettings(){try{
@@ -42,7 +42,7 @@ async function loadPublicSettings(){try{
  const nav=document.querySelector('.nav>.wrap');
  if(nav&&cats.length){const markup=navMarkup(cats);const t=document.createElement('template');t.innerHTML=markup;const current=nav.cloneNode(true);current.querySelectorAll('.active').forEach(a=>a.classList.remove('active'));current.querySelectorAll('[class=""]').forEach(a=>a.removeAttribute('class'));const next=nav.cloneNode(false);next.append(t.content.cloneNode(true));if(!current.isEqualNode(next))nav.replaceChildren(t.content);}
  // La identidad visual aprobada es fija; no hereda colores de otros diarios.
- document.documentElement.style.setProperty('--navy','#064B85');
+ document.documentElement.style.setProperty('--navy','#0E5E8C');
 }catch{}}
 if(publicPage)void loadPublicSettings();
 if(publicPage)document.addEventListener('error',e=>{const img=e.target;if(img?.tagName!=='IMG'||img.src.endsWith('/images/placeholder.svg'))return;const next=mediaUrl(img.src);if(next&&next!==img.src){img.src=next;return;}img.src='/images/placeholder.svg';},true);
