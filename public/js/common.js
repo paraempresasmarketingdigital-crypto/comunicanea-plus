@@ -4,7 +4,7 @@ import {mediaUrl} from './media-url.mjs';
 import {api,escaped,user} from './api.js?v=nc8';
 import {mountRadio} from './continuous/radio.js?v=nc8';
 import {mountEditorialBar,updateSocialPanel} from './editorial-bar.js?v=nc8';
-import {startNavigation} from './continuous/navigation.js?v=nc11';
+import {startNavigation} from './continuous/navigation.js?v=cnplus-portada2';
 const publicPage=!location.pathname.startsWith('/admin');
 // Los tres accesos permanecen visibles; solo se habilitan con una URL válida.
 const ncNetworks=[
@@ -35,7 +35,7 @@ if(publicPage){
  mountRadio();mountEditorialBar();renderHeaderSocial();
 }
 async function loadPublicSettings(){try{
- const resp=await fetch('/data/list.json',{cache:'default'});if(!resp.ok)throw Error();
+ const resp=await fetch('/data/list.json',{cache:'no-store'});if(!resp.ok)throw Error();
  const d=await resp.json(),s=d.settings||{},cats=d.categories||[];
  updateSocialPanel(s);renderHeaderSocial(s);
  document.dispatchEvent(new CustomEvent('nc:headlines',{detail:(d.articles||[]).filter(a=>a.slug&&a.status==='published').slice(0,8).map(a=>({title:a.title,url:'/noticias/'+encodeURIComponent(a.slug)+'/'}))}));

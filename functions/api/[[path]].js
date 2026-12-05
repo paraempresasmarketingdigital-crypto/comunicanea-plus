@@ -27,7 +27,11 @@ export async function onRequest(ctx){
    if(Number(request.headers.get('content-length')||0)>3400000)return err('Solicitud demasiado grande',413);
    const body=await request.text();if(body.length>3400000)return err('Solicitud demasiado grande',413);
    const p=JSON.parse(body);if(!p||typeof p.action!=='string'||!/^\w{2,32}$/.test(p.action)||p.action==='exportSnapshot')return err('Acción no permitida',400);
-   return json(await call(url,p,55000));
+   const result=await call(url,p,55000);
+   if(result.ok&&['articleSave','articlePublish','articleArchive','articleDelete','articleBulk','feedPublishSelected','feedsImport','settingsSave','columnistSave','columnistDelete','bannerSave','bannerDelete','categorySave','categoryDelete','publicationRetry'].includes(p.action)){
+     try{await globalThis.caches?.default?.delete(new Request(new URL('/api/news',u.origin)));}catch{}
+   }
+   return json(result);
   }catch(e){return err('No se pudo completar la consulta editorial: '+String(e.message||e).slice(0,150),502);}
  }
  let p,ttl,key=new URL('/api/'+name,u.origin),bypass=false;
