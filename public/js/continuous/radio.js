@@ -6,8 +6,8 @@ export function mountRadio(settings={}){
  widget.insertAdjacentHTML('beforeend',`<div class="nc-radio" id="nc-radio"><div class="nc-radio-top"><b>◉ COMUNICANEA+ RADIO</b><span>Programación automática</span></div><div class="nc-radio-controls"><button type="button" class="nc-play" aria-label="Reproducir radio">▶</button><div class="nc-radio-info"><span class="nc-now" role="status">Escuchá nuestra programación</span><progress value="0" max="1" aria-label="Progreso del audio"></progress></div><label class="nc-volume" title="Volumen"><span aria-hidden="true">♪</span><input type="range" min="0" max="1" step="0.05" value="0.25" aria-label="Volumen"></label></div><audio preload="none"></audio></div>`);
  const placeholder=header.querySelector('[data-radio-placeholder]');if(placeholder)placeholder.replaceWith(widget);else header.append(widget);const audio=widget.querySelector('audio'),btn=widget.querySelector('.nc-play'),now=widget.querySelector('.nc-now'),bar=widget.querySelector('progress'),vol=widget.querySelector('input');const readPref=(k)=>{try{return localStorage.getItem(k)}catch{return null}};
  const writePref=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const intro=document.createElement('audio');intro.preload='auto';intro.loop=true;intro.src='/audio/comunicanea-plus-apertura.mp3';widget.append(intro);
- let opening=false,first=true,wants=false,openingGain=1;
+ const intro=document.createElement('audio');intro.preload='none';intro.loop=true;widget.append(intro);
+ let opening=false,first=false,wants=false,openingGain=1;
  let autoArmed=readPref('nc_radio_paused')!=='1';
  const savedVolume=readPref('nc_radio_volume');audio.volume=savedVolume!==null&&Number.isFinite(Number(savedVolume))?Math.max(0,Math.min(1,Number(savedVolume))):.25;vol.value=audio.volume;
  let playlist=null,track=null,lastRandom='',featuredIndex=0,playedSeconds=0,lastTime=0,objectUrl=null,suspended=null,failed=0,loading=false,refreshedAt=0,retryAt=0,gain=1;

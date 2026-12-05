@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const root='public';
+const raw=JSON.parse(fs.readFileSync(root+'/data/site.json','utf8'));
+const list=JSON.parse(fs.readFileSync(root+'/data/list.json','utf8'));
+assert.equal(raw.settings.siteName,'COMUNICANEA+');
+assert.ok(fs.readFileSync(root+'/index.html','utf8').includes('COMUNICANEA+'));
+assert.ok(fs.existsSync(root+'/images/logo.svg'));
+assert.ok(fs.existsSync(root+'/streaming.html'));
+assert.equal(new Set(raw.articles.map(a=>a.id)).size,raw.articles.length);
+for(const a of list.articles){assert.ok(fs.existsSync(root+'/noticias/'+a.slug+'/index.html'));}
+function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):[dir+'/'+e.name]);}
+for(const path of [...walk(root+'/js'),...walk('scripts'),...walk('functions'),...walk('lib')].filter(p=>/\.(m?js)$/.test(p)))execFileSync(process.execPath,['--check',path]);
+for(const p of ['APPS_SCRIPT/Code.gs','APPS_SCRIPT/RadioComunicaNeaPlus.gs'])new Function(fs.readFileSync(p,'utf8'));
+console.log('Verificación de compilación y sintaxis:',list.articles.length,'noticias.');

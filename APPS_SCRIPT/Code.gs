@@ -1,6 +1,6 @@
 /**
  * COMUNICANEA+ — SERVIDOR EDITORIAL / APPS SCRIPT
- * Google Sheets + automatizaciones RSS + publicación GitHub/Netlify.
+ * Google Sheets + automatizaciones RSS + publicación GitHub/Cloudflare Pages.
  * Ejecutar instalarComunicaNeaPlus() una sola vez después de configurar Script Properties.
  * Zona horaria recomendada del proyecto: America/Argentina/Buenos_Aires.
  */
@@ -118,7 +118,7 @@ function route(p,u){
     if(!prop('CNPLUS_EXPORT_KEY')||p.exportKey!==prop('CNPLUS_EXPORT_KEY'))fail('Exportación no autorizada.');
     return exportSnapshot();
   }
-  if(a==='signup')return lockRun(()=>signup(p));
+  if(a==='signup'){if(!bool(setting('registrationEnabled','false')))fail('El registro de lectores aún no está habilitado.');return lockRun(()=>signup(p));}
   if(a==='login')return login(p);
   if(a==='me')return safeUser(requireUser(u));
   if(a==='publicCommunity')return rows('Community').filter(x=>x.status==='approved'&&withinCommunityWindow(x.createdAt)).slice(-150).reverse().map(publicPost);
@@ -296,7 +296,7 @@ function editorAction(p,u){
   }
   if(a==='pollDelete')return remove('Polls',p.id);
   if(a==='settingsSave'){
-    const allowed=['siteName','tagline','siteUrl','contactEmail','about','heroTitle','footer','primaryColor','breakingText','seoDescription','youtubeUrl','facebookUrl','instagramUrl','streamUrl'];
+    const allowed=['siteName','tagline','siteUrl','contactEmail','about','heroTitle','footer','primaryColor','breakingText','seoDescription','youtubeUrl','facebookUrl','instagramUrl','streamUrl','registrationEnabled'];
     Object.keys(d).filter(k=>allowed.includes(k)).forEach(k=>setSetting(k,d[k]));return true;
   }
   if(a==='userSave'){
@@ -445,7 +445,7 @@ function mediaUpload(p,u){
   const mime=clip(p.mime,40), ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'}[mime];
   if(!ext||String(p.base64||'').length>3000000)fail('Solo JPG, PNG, WebP o GIF de hasta ~2 MB.');
   const raw=String(p.base64||'').replace(/^data:image\/[^;]+;base64,/,'');if(!/^[A-Za-z0-9+/=]+$/.test(raw))fail('Imagen inválida.');
-  if(!setting('siteUrl'))fail('Primero configurá la dirección https de Netlify en Ajustes del portal.');
+  if(!setting('siteUrl'))fail('Primero configurá la dirección HTTPS de Cloudflare Pages en Ajustes del portal.');
   const path='public/images/'+new Date().toISOString().slice(0,10)+'-'+uid().slice(0,12)+'.'+ext;
   const url='https://api.github.com/repos/'+encodeURIComponent(prop('CNPLUS_GITHUB_OWNER'))+'/'+encodeURIComponent(prop('CNPLUS_GITHUB_REPO'))+'/contents/'+path;
   const res=UrlFetchApp.fetch(url,{method:'put',muteHttpExceptions:true,contentType:'application/json',headers:{Authorization:'Bearer '+prop('CNPLUS_GITHUB_TOKEN'),Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},payload:JSON.stringify({message:'media: '+path,content:raw,branch:prop('CNPLUS_GITHUB_BRANCH')||'main'})});
@@ -638,8 +638,8 @@ function validarLanzamiento(){
   ['CNPLUS_GITHUB_OWNER','CNPLUS_GITHUB_REPO','CNPLUS_GITHUB_TOKEN','CNPLUS_EXPORT_KEY'].forEach(k=>details.push({componente:k,ok:!!prop(k),detalle:prop(k)?'Configurado':'Pendiente'}));
   const url=setting('siteUrl');details.push({componente:'Dirección pública HTTPS',ok:!!checkUrl(url),detalle:url||'Pendiente'});
   if(checkUrl(url)){
-    try{const r=UrlFetchApp.fetch(url.replace(/\/$/,'')+'/data/list.json',{muteHttpExceptions:true});const d=JSON.parse(r.getContentText());details.push({componente:'Netlify: índice publicado',ok:r.getResponseCode()===200&&Array.isArray(d.articles),detalle:'HTTP '+r.getResponseCode()});}
-    catch(e){details.push({componente:'Netlify: índice publicado',ok:false,detalle:String(e)});}
+    try{const r=UrlFetchApp.fetch(url.replace(/\/$/,'')+'/data/list.json',{muteHttpExceptions:true});const d=JSON.parse(r.getContentText());details.push({componente:'Cloudflare Pages: índice publicado',ok:r.getResponseCode()===200&&Array.isArray(d.articles),detalle:'HTTP '+r.getResponseCode()});}
+    catch(e){details.push({componente:'Cloudflare Pages: índice publicado',ok:false,detalle:String(e)});}
   }
   const result={APTO_PARA_LANZAR:details.every(x=>x.ok),detalle:details};Logger.log(JSON.stringify(result,null,2));return result;
 }
