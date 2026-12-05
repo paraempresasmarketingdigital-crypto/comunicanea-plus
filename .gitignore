@@ -1,0 +1,7 @@
+.env
+.env.*
+node_modules/
+public/noticias/
+public/data/list.json
+public/index.html
+public/sitemap.xml
