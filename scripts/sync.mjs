@@ -4,12 +4,22 @@ if(!url||!key)throw new Error('Faltan GitHub Secrets: GAS_WEBAPP_URL y GAS_EXPOR
 const expectedUrl="https://script.google.com/macros/s/AKfycbxDe1z6_PfGh3451OwB5QnFQpWPaaLCINBlQjMaKAt2uZCHLhsfuY7wn34wpDMPHm0c_w/exec";
 if(url!==expectedUrl)throw new Error('DIAGNÓSTICO: GAS_WEBAPP_URL no coincide con la implementación de COMUNICANEA+ confirmada en Cloudflare.');
 console.log('DIAGNÓSTICO: URL de COMUNICANEA+ correcta.');
-if(!/^[A-Za-z0-9_-]{43}=$/.test(key))throw new Error('DIAGNÓSTICO: GAS_EXPORT_KEY no tiene el formato de la clave SHA-256 generada por Apps Script (44 caracteres, incluido el signo = final).');
-console.log('DIAGNÓSTICO: formato de clave correcto (44 caracteres).');
-const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'exportSnapshot',exportKey:key}),redirect:'follow',signal:AbortSignal.timeout(45000)});
-if(!r.ok)throw new Error(`GAS respondió HTTP ${r.status}`);
-const result=await r.json();
-if(!result.ok && result.error==='Exportación no autorizada.')throw new Error('DIAGNÓSTICO: URL y formato correctos, pero Apps Script rechazó la clave. Comparar el secreto GAS_EXPORT_KEY con CNPLUS_EXPORT_KEY en el proyecto activo.');
+// Apps Script puede entregar una clave Base64 web-safe con o sin relleno.
+const rawKey=key.replace(/\s/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+if(!/^[A-Za-z0-9_-]{43}=?$/.test(rawKey)){
+  throw new Error('DIAGNÓSTICO: GAS_EXPORT_KEY tiene '+rawKey.length+' caracteres efectivos. Debe contener la clave completa de 43 o 44 caracteres, no el nombre CNPLUS_EXPORT_KEY ni el token de GitHub.');
+}
+console.log('DIAGNÓSTICO: formato de clave válido.');
+const unpadded=rawKey.replace(/=$/,'');
+const candidates=[...new Set([rawKey,unpadded+'=',unpadded])];
+let result;
+for(const exportKey of candidates){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'exportSnapshot',exportKey}),redirect:'follow',signal:AbortSignal.timeout(45000)});
+  if(!r.ok)throw new Error(`GAS respondió HTTP ${r.status}`);
+  result=await r.json();
+  if(result.ok||result.error!=='Exportación no autorizada.')break;
+}
+if(!result.ok && result.error==='Exportación no autorizada.')throw new Error('DIAGNÓSTICO: Apps Script rechazó ambas representaciones de la clave. El valor del secreto no corresponde al de CNPLUS_EXPORT_KEY.');
 if(!result.ok||!result.data||!Array.isArray(result.data.articles))throw new Error('Exportación inválida: '+String(result.error||'sin artículos'));
 const d=result.data;if(d.articles.length>5000)throw new Error('Demasiadas noticias para esta publicación');
 const file=new URL('../public/data/site.json',import.meta.url);
