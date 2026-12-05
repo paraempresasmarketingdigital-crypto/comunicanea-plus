@@ -4,10 +4,19 @@ import {richPlain} from './richtext.mjs';
 export function newsCard(a,link,src,{summary=true}={}){
  return `<a class="news-card" href="${esc(link(a))}">${a.image?`<img loading="lazy" src="${esc(src(a.image))}" alt="">`:''}<div class="news-card-copy"><span class="eyebrow">${esc(a.category||'Actualidad')}</span><h3>${esc(a.title)}</h3>${summary?`<p>${esc(short(richPlain(a.subtitle||a.body),110))}</p>`:''}<small>${esc(dateAR(a.publishedAt))}</small></div></a>`;
 }
-export function frontSelection(items){
- const lead=items.find(a=>a.featured===true||a.featured==='true')||items[0];
+// La edición inicial incluyó una noticia destacada de demostración.
+ // No se considera una decisión editorial hasta que se vuelva a guardar manualmente.
+ const initialDemoId='cnp-seed-90-36447da53e884921';
+ const initialDemoTime=Date.parse('2026-12-05T06:46:51.509Z');
+ const time=v=>Date.parse(v||'')||0;
+ export function isManualFeatured(a){
+  return (a.featured===true||a.featured==='true')&&!(a.id===initialDemoId&&time(a.updatedAt)===initialDemoTime);
+ }
+ export function frontSelection(items){
+ const ordered=[...items].sort((a,b)=>time(b.publishedAt)-time(a.publishedAt));
+ const lead=ordered.filter(isManualFeatured).sort((a,b)=>time(b.updatedAt)-time(a.updatedAt))[0]||ordered[0];
  if(!lead)return {lead:null,latest:[],secondary:[],remaining:[]};
- const rest=items.filter(a=>a.id!==lead.id),latest=rest.slice(0,5),secondary=rest.slice(5,7),remaining=rest.slice(7);
+ const rest=ordered.filter(a=>a.id!==lead.id),latest=rest.slice(0,5),secondary=rest.slice(5,7),remaining=rest.slice(7);
  return {lead,latest,secondary,remaining};
 }
 export function frontMarkup(items,link,src){
@@ -29,7 +38,7 @@ export function bannerMarkup(b,src,wide=false){if(!b)return wide?`<div class="ad
  const url=/^https:\/\//i.test(b.url||'')?b.url:'/publicidad.html';return `<div class="ad-card"><span>PUBLICIDAD</span><a href="${esc(url)}" target="_blank" rel="noopener sponsored noreferrer">${b.image?`<img src="${esc(src(b.image))}" alt="${esc(b.title)}">`:`<strong>${esc(b.title)}</strong>`}</a></div>`;
 }
 export function frontParts(articles,banners,link,src,section='',term=''){
- const filtered=articles.filter(a=>(section||term||!a.columnistId||[true,'true'].includes(a.featured))&&(!section||String(a.category).toLocaleLowerCase('es-AR')===section.toLocaleLowerCase('es-AR'))&&(!term||[a.title,a.subtitle,a.category,a.authorName].join(' ').toLocaleLowerCase('es-AR').includes(term)));
+ const filtered=articles.filter(a=>(section||term||!a.columnistId||isManualFeatured(a))&&(!section||String(a.category).toLocaleLowerCase('es-AR')===section.toLocaleLowerCase('es-AR'))&&(!term||[a.title,a.subtitle,a.category,a.authorName].join(' ').toLocaleLowerCase('es-AR').includes(term)));
  const card=a=>newsCard(a,link,src),listed=(section||term?filtered:frontSelection(filtered).remaining).slice(0,60);
  const active=placement=>(banners||[]).filter(x=>x.placement===placement&&/^https:\/\//i.test(x.image||'')).at(-1);
  return {count:filtered.length,lead:section||term?'':frontMarkup(filtered,link,src),grid:listed.length?listed.map(card).join(''):(filtered.length?'':'<div class="empty"><h2>No hay noticias disponibles</h2><p>Podés consultar otras secciones o volver más tarde.</p></div>'),police:articles.filter(a=>String(a.category).toLowerCase()==='policiales').slice(0,4).map(card).join('')||'<p class="muted">Todavía no hay publicaciones en esta sección.</p>',top:active('cabecera')?bannerMarkup(active('cabecera'),src,true):'',inline:bannerMarkup(active('entre-noticias'),src,true),side:bannerMarkup(active('lateral'),src)};

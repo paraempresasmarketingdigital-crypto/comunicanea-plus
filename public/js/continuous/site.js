@@ -1,5 +1,5 @@
 import {columnistsMarkup} from '../columnists.mjs?v=nc11';
-import {frontParts,markupKey} from '../front.mjs?v=nc8';
+import {frontParts,markupKey} from '../front.mjs?v=cnplus-portada3';
 import {mediaUrl} from '../media-url.mjs';
 let staticSnapshot=null,staticRequest=null,liveSnapshot=null,liveRequest=null,liveAt=0,staticAt=0;
 const cacheMs=60000;

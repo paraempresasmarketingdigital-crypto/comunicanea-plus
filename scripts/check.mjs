@@ -19,3 +19,13 @@ console.log('Verificación de compilación y sintaxis:',list.articles.length,'no
 const socialPng=fs.readFileSync('public/images/og-comunicanea-plus-v2.png');
 assert.equal(socialPng.readUInt32BE(16),1200);assert.equal(socialPng.readUInt32BE(20),630);
 assert.match(fs.readFileSync('public/index.html','utf8'),/<meta property="og:image" content="https:\/\/[^"]+\/images\/og-comunicanea-plus-v2\.png">/);
+
+// Regresión de portada: la selección de demostración no bloquea noticias nuevas.
+const {frontSelection,isManualFeatured}=await import('../public/js/front.mjs');
+const initial={id:'cnp-seed-90-36447da53e884921',featured:true,publishedAt:'2026-12-05T06:46:51.509Z',updatedAt:'2026-12-05T06:46:51.509Z'};
+const recent={id:'latest',featured:false,publishedAt:'2026-12-05T13:29:41.891Z',updatedAt:'2026-12-05T13:29:41.891Z'};
+assert.equal(isManualFeatured(initial),false);
+assert.equal(frontSelection([initial,recent]).lead.id,'latest');
+assert.equal(frontSelection([{...initial,updatedAt:'2026-12-05T14:00:00Z'},recent]).lead.id,initial.id);
+assert.equal(frontSelection([initial,{...recent,featured:true}]).lead.id,'latest');
+assert.equal(frontSelection([{...initial,featured:false},recent]).lead.id,'latest');
