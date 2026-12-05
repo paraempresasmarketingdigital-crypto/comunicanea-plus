@@ -13,7 +13,7 @@ const all=Array.isArray(raw.articles)?raw.articles:[];
 const valid=all.filter(a=>a.status==='published'&&a.id&&/^[a-z0-9-]{1,120}$/.test(a.slug||'')&&a.title&&(!a.expiresAt||[true,'true'].includes(a.permanent)||Date.parse(a.expiresAt)>Date.now()));
 const pagesBase=()=>{try{const u=new URL(process.env.CF_PAGES_URL);if(u.hostname.endsWith('.pages.dev'))return 'https://'+u.hostname.split('.').slice(-3).join('.');}catch{}return 'https://comunicanea-plus.pages.dev';};
 const base=(process.env.SITE_URL||(process.env.CF_PAGES?pagesBase():S.siteUrl)||'https://comunicanea-plus.pages.dev').replace(/\/$/,'');
-const socialImage=base+'/images/og-comunicanea-plus.png';
+const socialImage=base+'/images/og-comunicanea-plus-v2.png';
 const absoluteImage=value=>{try{const u=new URL(value,base);return u.protocol==='https:'?u.href:socialImage;}catch{return socialImage;}};
 const articleUrl=a=>`/noticias/${encodeURIComponent(a.slug)}/`;
 const src=u=>mediaUrl(u,'https://comunicanea-plus.pages.dev',{relative:true})||'/images/placeholder.svg';

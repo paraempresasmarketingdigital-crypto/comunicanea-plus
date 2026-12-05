@@ -20,6 +20,6 @@
 /noticias/*
   Cache-Control: no-cache, must-revalidate
 
-/images/og-comunicanea-plus.png
+/images/og-comunicanea-plus-v2.png
   Content-Type: image/png
   Cache-Control: public, max-age=3600

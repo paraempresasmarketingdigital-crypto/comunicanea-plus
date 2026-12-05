@@ -16,6 +16,6 @@ for(const p of ['APPS_SCRIPT/Code.gs','APPS_SCRIPT/RadioComunicaNeaPlus.gs'])new
 console.log('Verificación de compilación y sintaxis:',list.articles.length,'noticias.');
 
 // La portada debe compartir la marca y no la fotografía de una noticia.
-const socialPng=fs.readFileSync('public/images/og-comunicanea-plus.png');
+const socialPng=fs.readFileSync('public/images/og-comunicanea-plus-v2.png');
 assert.equal(socialPng.readUInt32BE(16),1200);assert.equal(socialPng.readUInt32BE(20),630);
-assert.match(fs.readFileSync('public/index.html','utf8'),/<meta property="og:image" content="https:\/\/[^"]+\/images\/og-comunicanea-plus\.png">/);
+assert.match(fs.readFileSync('public/index.html','utf8'),/<meta property="og:image" content="https:\/\/[^"]+\/images\/og-comunicanea-plus-v2\.png">/);
