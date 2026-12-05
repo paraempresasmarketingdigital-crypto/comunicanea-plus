@@ -14,3 +14,8 @@ function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.
 for(const path of [...walk(root+'/js'),...walk('scripts'),...walk('functions'),...walk('lib')].filter(p=>/\.(m?js)$/.test(p)))execFileSync(process.execPath,['--check',path]);
 for(const p of ['APPS_SCRIPT/Code.gs','APPS_SCRIPT/RadioComunicaNeaPlus.gs'])new Function(fs.readFileSync(p,'utf8'));
 console.log('Verificación de compilación y sintaxis:',list.articles.length,'noticias.');
+
+// La portada debe compartir la marca y no la fotografía de una noticia.
+const socialPng=fs.readFileSync('public/images/og-comunicanea-plus.png');
+assert.equal(socialPng.readUInt32BE(16),1200);assert.equal(socialPng.readUInt32BE(20),630);
+assert.match(fs.readFileSync('public/index.html','utf8'),/<meta property="og:image" content="https:\/\/[^"]+\/images\/og-comunicanea-plus\.png">/);

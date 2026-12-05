@@ -19,3 +19,7 @@
   Cache-Control: no-cache, must-revalidate
 /noticias/*
   Cache-Control: no-cache, must-revalidate
+
+/images/og-comunicanea-plus.png
+  Content-Type: image/png
+  Cache-Control: public, max-age=3600
