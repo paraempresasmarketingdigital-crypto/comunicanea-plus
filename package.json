@@ -1,12 +1,12 @@
 {
   "name": "comunicanea-plus-diario-digital",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
     "sync": "node scripts/sync.mjs && node scripts/build.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node scripts/check.mjs && node --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=20"

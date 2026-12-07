@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {frontSelection,frontParts,navMarkup} from '../public/js/front.mjs';
+import {columnistsMarkup,authorBox} from '../public/js/columnists.mjs';
+import {videoId,videoMarkup} from '../public/js/video.mjs';
+import {markdown,safeUrl} from '../public/js/markdown.mjs';
+const link=a=>'/noticias/'+a.slug+'/',src=x=>x;
+test('Portada: orden cronológico, destacada manual y ausencia de duplicados',()=>{
+ const items=Array.from({length:10},(_,i)=>({id:String(i),slug:'nota-'+i,publishedAt:new Date(2026,11,1+i).toISOString(),featured:i===2}));
+ const f=frontSelection(items);assert.equal(f.lead.id,'2');assert.equal(f.latest[0].id,'9');
+ assert.equal(new Set([f.lead,...f.latest,...f.secondary,...f.remaining].map(x=>x.id)).size,10);
+ assert.equal(frontSelection([]).lead,null);
+});
+test('Columnistas: perfiles, enlaces escapados, sección y exclusión de portada',()=>{
+ const a={id:'1',slug:'nota',title:'Columna',category:'Opinión',columnistId:'autor',featured:false};
+ assert.equal(frontParts([a],[],link,src).count,0);
+ assert.equal(frontParts([a],[],link,src,'Opinión').count,1);
+ assert.match(navMarkup([]),/Columnistas/);assert.match(navMarkup([]),/Streaming/);
+ const p={id:'autor',name:'Nombre <prueba>',bio:'Biografía',columns:[a]};
+ assert.match(columnistsMarkup([p],link,src),/Nombre &lt;prueba&gt;/);
+ assert.match(authorBox(p,src),/autor=autor/);
+});
+test('Video: URLs de YouTube y rechazo de protocolos o dominios ajenos',()=>{
+ const id='abcdefghijk';
+ for(const url of ['https://youtu.be/'+id,'https://www.youtube.com/watch?v='+id,'https://youtube.com/live/'+id,'https://www.youtube.com/shorts/'+id])assert.equal(videoId(url),id);
+ for(const url of ['http://youtu.be/'+id,'https://youtube.com.evil.test/watch?v='+id,'javascript:alert(1)','https://youtu.be/bad'])assert.equal(videoId(url),'');
+ assert.match(videoMarkup('https://youtu.be/'+id),/youtube-nocookie\.com\/embed\/abcdefghijk/);
+ assert.equal(videoMarkup('https://example.org/'),'');
+});
+test('Markdown: no admite HTML arbitrario ni enlaces javascript',()=>{
+ assert.match(markdown('**Nota**\n\n<script>alert(1)</script>'),/&lt;script&gt;/);
+ assert.doesNotMatch(markdown('<script>alert(1)</script>'),/<script>/);
+ assert.equal(safeUrl('javascript:alert(1)'),'');
+});

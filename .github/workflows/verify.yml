@@ -14,5 +14,5 @@ jobs:
         with:
           node-version: '22'
       - run: npm run build
-      - name: Validar archivos publicados
-        run: node scripts/check.mjs
+      - name: Pruebas de regresión y publicación
+        run: npm test

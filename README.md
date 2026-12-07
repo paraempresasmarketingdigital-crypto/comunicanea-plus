@@ -13,7 +13,10 @@ Portal digital regional independiente. Edición inicial: 135 titulares de Info G
 3. Ejecutar instalarComunicaNeaPlus una vez. Ejecutar cargarEdicionInicialComunicaNeaPlus para importar la edición de prueba. La función usa el seed público de este repositorio; si se privatiza, adaptar acceso.
 4. Implementar como aplicación web: ejecutar como propietario, acceso de quien tenga el enlace (API autenticada por token para acciones privadas). Agregar GAS_WEBAPP_URL=/exec en variables de Pages y Secrets de GitHub. Agregar GAS_EXPORT_KEY en GitHub desde CNPLUS_EXPORT_KEY de Apps Script. Nunca pegar secretos en el código.
 5. Ejecutar instalarRadioComunicaNeaPlus y cargar MP3 propios. La sintonía propia aún no se ha incorporado; la radio empezará directamente con el catálogo. Configurar streaming en Ajustes con URL de video/YouTube Live.
-6. Ejecutar workflow Publicar noticias manualmente; automatización programada desactivada hasta verificar la primera sincronización. Confirmar datos y permisos antes de difundir. Las integraciones Facebook e Instagram requieren sus propias credenciales y automatizadores; no están conectadas.
+6. Ejecutar workflow Publicar noticias manualmente; sincronización de respaldo programada cada tres horas; el disparador RSS de Apps Script solicita publicación al importar novedades. Confirmar datos y permisos antes de difundir. Las integraciones Facebook e Instagram requieren sus propias credenciales y automatizadores; no están conectadas.
 
 ## Verificación
 npm run build genera portada, artículos y sitemap en public. El logo vectorial es provisional. El registro público de lectores permanece desactivado hasta completar la política de privacidad y establecer registrationEnabled=true desde Ajustes.
+
+## Actualización 1.1
+La compilación y las pruebas son obligatorias antes de publicar un snapshot nuevo. Los perfiles, encuadres y videos se renderizan también en las noticias en vivo. No se reemplaza el backend instalado ni se alteran las credenciales o las redes sociales. La radio requiere audios propios y la transmisión una URL válida configurada en Redacción. Para comprobación local: `npm run build && npm test`.
