@@ -347,3 +347,15 @@ body.cn-reading .cn-tv-reading-label{display:flex;align-items:center;justify-con
 .cn-tv-reading-label .cn-remote-key[aria-pressed=true]{background:#0e5e8c;border-color:#0e5e8c}
 .cn-tv-reading-label .cn-remote-key:disabled{opacity:.45;cursor:default}
 .cn-tv-reading-label .cn-remote-key svg{width:17px;height:17px}
+
+/* Explicit full-screen button, independent of the embedded player's tiny controls. */
+.cn-header-tv-label .cn-remote-expand{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:1px solid #42596a;border-radius:50%;color:#fff;background:#233b4d;cursor:pointer}
+.cn-header-tv-label .cn-remote-expand:hover,.cn-header-tv-label .cn-remote-expand:focus-visible{background:#3a576b;outline-offset:2px}
+.cn-header-tv-label .cn-remote-expand svg{width:16px;height:16px}
+.cn-header-tv:fullscreen,.cn-header-tv.cn-tv-expanded{display:flex!important;position:fixed!important;inset:0!important;z-index:99999!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:12px!important;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#07121b;color:#fff;border:0;border-radius:0;pointer-events:auto!important}
+.cn-header-tv:fullscreen .cn-header-tv-label,.cn-header-tv.cn-tv-expanded .cn-header-tv-label{width:100%;max-width:100%;color:#fff;margin:0;flex:none;justify-content:space-between}
+.cn-header-tv:fullscreen .cn-header-tv-screen,.cn-header-tv.cn-tv-expanded .cn-header-tv-screen{width:100%!important;min-height:0!important;max-height:none!important;height:auto!important;aspect-ratio:auto!important;flex:1 1 0;display:block;background:#000}
+.cn-header-tv:fullscreen .cn-header-tv-screen iframe,.cn-header-tv.cn-tv-expanded .cn-header-tv-screen iframe{width:100%;height:100%;pointer-events:auto!important}
+.cn-header-tv:fullscreen .cn-tv-remote,.cn-header-tv.cn-tv-expanded .cn-tv-remote{flex:none;margin:0 auto!important}
+.cn-header-tv:fullscreen .cn-tv-reading-label,.cn-header-tv.cn-tv-expanded .cn-tv-reading-label{color:#fff;flex:none;margin:0}
+.cn-header-tv:fullscreen .cn-remote-expand,.cn-header-tv.cn-tv-expanded .cn-remote-expand{width:40px;height:40px}

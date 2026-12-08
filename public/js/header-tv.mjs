@@ -44,7 +44,9 @@ export function mountHeaderTV(){
   previous:'<path d="m15 18-6-6 6-6"/>',
   next:'<path d="m9 18 6-6-6-6"/>',
   sound:'<path d="M11 5 6 9H3v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>',
-  muted:'<path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/>'
+  muted:'<path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/>',
+  expand:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
+  shrink:'<path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/>'
  };
  function remoteButton(kind,label){
   const b=document.createElement('button');b.type='button';b.className='cn-remote-key cn-remote-'+kind;b.title=label;b.setAttribute('aria-label',label);
@@ -53,6 +55,18 @@ export function mountHeaderTV(){
  controls.classList.add('cn-tv-remote');controls.setAttribute('role','group');controls.setAttribute('aria-label','Control remoto de televisión');
  const button=remoteButton('power','Encender televisión'),previous=remoteButton('previous','Canal anterior'),next=remoteButton('next','Canal siguiente');
  controls.append(button,previous,select,next);
+ const expand=remoteButton('expand','Pantalla completa');
+ panel.querySelector('.cn-header-tv-label').append(expand);
+ function expanded(){return document.fullscreenElement===panel||panel.classList.contains('cn-tv-expanded')}
+ function updateExpand(){const open=expanded(),label=open?'Salir de pantalla completa':'Pantalla completa';expand.title=label;expand.setAttribute('aria-label',label);expand.setAttribute('aria-pressed',String(open));expand.querySelector('svg').innerHTML=icons[open?'shrink':'expand'];}
+ function closeExpanded(){if(document.fullscreenElement===panel){void document.exitFullscreen?.().catch(()=>{});}panel.classList.remove('cn-tv-expanded');updateExpand();schedule()}
+ expand.onclick=async()=>{
+  if(expanded()){closeExpanded();return}
+  try{if(typeof panel.requestFullscreen==='function'){await panel.requestFullscreen();updateExpand();return}}catch{}
+  panel.classList.add('cn-tv-expanded');updateExpand();
+ };
+ document.addEventListener('fullscreenchange',()=>{updateExpand();schedule()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('cn-tv-expanded'))closeExpanded()});
  function updatePower(){const label=active?'Apagar televisión':'Encender televisión';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(active));}
  let active=false,reading=!!document.querySelector('main.article-layout'),currentMain=null,raf=0,muted=true,player=null,ready=false,frame=null;
  const quietLabel=document.createElement('div');quietLabel.className='cn-tv-reading-label';panel.append(quietLabel);
@@ -73,7 +87,7 @@ export function mountHeaderTV(){
  previous.onclick=()=>step(-1);next.onclick=()=>step(1);
  document.addEventListener('cnplus:radio-start',stop);
  function layout(){
-  raf=0;if(!reading||!currentMain)return;
+  raf=0;if(!reading||!currentMain||expanded())return;
   const article=currentMain.querySelector('article'),sidebar=currentMain.querySelector('.right-sidebar');
   const slot=article&&sidebar?articleTVSlot(article.getBoundingClientRect(),sidebar.getBoundingClientRect(),currentMain.getBoundingClientRect(),{width:document.documentElement.clientWidth,height:window.innerHeight,cardHeight:panel.classList.contains('cn-tv-gap-visible')?panel.offsetHeight:0}):null;
   panel.classList.toggle('cn-tv-gap-visible',!!slot);
@@ -84,6 +98,7 @@ export function mountHeaderTV(){
  function sync(){
   const next=document.querySelector('main.article-layout'),wasReading=reading;
   reading=!!next;document.body.classList.toggle('cn-reading',reading);
+  if(next!==currentMain&&expanded())closeExpanded();
   if(next!==currentMain){observer?.disconnect();currentMain=next;if(next){observer?.observe(next);const a=next.querySelector('article'),s=next.querySelector('.right-sidebar');if(a)observer?.observe(a);if(s)observer?.observe(s)}}
   // Silence once on entering reading mode; preserve the reader's subsequent
   // sound choice and the same iframe across article-to-article navigation.
