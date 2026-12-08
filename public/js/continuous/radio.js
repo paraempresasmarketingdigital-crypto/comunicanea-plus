@@ -6,7 +6,7 @@ export function mountRadio(settings={}){
  widget.insertAdjacentHTML('beforeend',`<div class="nc-radio" id="nc-radio"><div class="nc-radio-top"><b>◉ COMUNICANEA+ RADIO</b><span>Programación automática</span></div><div class="nc-radio-controls"><button type="button" class="nc-play" aria-label="Reproducir radio">▶</button><div class="nc-radio-info"><span class="nc-now" role="status">Escuchá nuestra programación</span><progress value="0" max="1" aria-label="Progreso del audio"></progress></div><label class="nc-volume" title="Volumen"><span aria-hidden="true">♪</span><input type="range" min="0" max="1" step="0.05" value="0.25" aria-label="Volumen"></label></div><audio preload="none"></audio></div>`);
  const placeholder=header.querySelector('[data-radio-placeholder]');if(placeholder)placeholder.replaceWith(widget);else header.append(widget);const audio=widget.querySelector('audio'),btn=widget.querySelector('.nc-play'),now=widget.querySelector('.nc-now'),bar=widget.querySelector('progress'),vol=widget.querySelector('input');const readPref=(k)=>{try{return localStorage.getItem(k)}catch{return null}};
  const writePref=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
- const intro=document.createElement('audio');intro.preload='auto';intro.src='/audio/comunicanea-plus-apertura.mp3';intro.loop=true;widget.append(intro);
+ const intro=document.createElement('audio');intro.preload=settings.autoplay===false?'none':'auto';intro.src='/audio/comunicanea-plus-apertura.mp3';intro.loop=true;widget.append(intro);
  let opening=false,first=true,wants=false,openingGain=1,openingRetry=null;
  let autoArmed=settings.autoplay!==false&&readPref('cnplus_radio_paused_v2')!=='1';
  const savedVolume=readPref('nc_radio_volume');audio.volume=savedVolume!==null&&Number.isFinite(Number(savedVolume))?Math.max(0,Math.min(1,Number(savedVolume))):.25;vol.value=audio.volume;
@@ -30,7 +30,7 @@ export function mountRadio(settings={}){
    if(wants)await audio.play();first=false;}
 
  async function resumeMusic(){const saved=suspended;if(!saved)return false;suspended=null;activate(saved.track,saved.url,saved.time);gain=0;applyVolume();try{if(wants){await audio.play();await fade(1);}}finally{gain=1;applyVolume();}return true;}
- function fail(e){clearOpeningRetry();wants=false;intro.pause();audio.pause();opening=false;btn.textContent='▶';btn.setAttribute('aria-label','Reproducir radio');now.textContent=e?.name==='NotAllowedError'?'Escuchá nuestra programación':'Radio temporalmente no disponible';now.title=e?.name==='NotAllowedError'?'':String(e?.message||'');if(e?.name==='NotAllowedError'&&readPref('cnplus_radio_paused_v2')!=='1')armAuto();}
+ function fail(e){clearOpeningRetry();wants=false;intro.pause();audio.pause();opening=false;btn.textContent='▶';btn.setAttribute('aria-label','Reproducir radio');now.textContent=e?.name==='NotAllowedError'?'Escuchá nuestra programación':'Radio temporalmente no disponible';now.title=e?.name==='NotAllowedError'?'':String(e?.message||'');if(settings.autoplay!==false&&e?.name==='NotAllowedError'&&readPref('cnplus_radio_paused_v2')!=='1')armAuto();}
  async function run(task){if(loading)return;loading=true;try{await task();}catch(e){fail(e);}finally{loading=false;btn.disabled=false;gain=1;applyVolume();}}
  async function interrupt(){await run(async()=>{
    await refresh();if(!playlist.enabled||!playlist.tracks.length){retryAt=playedSeconds+60;return;}
@@ -62,7 +62,7 @@ export function mountRadio(settings={}){
    if(!playlist.tracks.length){if(opening&&!intro.paused){now.textContent='COMUNICANEA+ RADIO · Sintonizando…';retryOpening();return;}throw Error('Programación próximamente disponible');}
    if(track&&audio.getAttribute('src')&&!audio.error&&!audio.ended)await audio.play();else if(suspended)await resumeMusic();else await start(pick());
  });}
- btn.onclick=()=>{disarmAuto();if(wants&&(loading||!audio.paused||!intro.paused)){wants=false;clearOpeningRetry();writePref('cnplus_radio_paused_v2','1');audio.pause();intro.pause();now.textContent='Escuchá nuestra programación';btn.textContent='▶';btn.setAttribute('aria-label','Reproducir radio');return;}wants=true;writePref('cnplus_radio_paused_v2','0');if(loading){if(opening)void intro.play().catch(()=>{});return;}void tryPlay();};
+ btn.onclick=()=>{disarmAuto();if(wants&&(loading||!audio.paused||!intro.paused)){wants=false;clearOpeningRetry();writePref('cnplus_radio_paused_v2','1');audio.pause();intro.pause();now.textContent='Escuchá nuestra programación';btn.textContent='▶';btn.setAttribute('aria-label','Reproducir radio');return;}document.dispatchEvent(new Event('cnplus:radio-start'));wants=true;writePref('cnplus_radio_paused_v2','0');if(loading){if(opening)void intro.play().catch(()=>{});return;}void tryPlay();};
  intro.ontimeupdate=()=>{if(opening&&Number.isFinite(intro.duration)&&intro.duration>0)bar.value=intro.currentTime/intro.duration;};
  intro.onplaying=()=>{if(!wants){intro.pause();return;}disarmAuto();btn.textContent='Ⅱ';btn.setAttribute('aria-label','Pausar radio');now.textContent='COMUNICANEA+ RADIO · Sintonizando…';};
  audio.onplaying=()=>{if(wants)disarmAuto();lastTime=audio.currentTime;now.textContent='Estás escuchando COMUNICANEA+ RADIO';btn.textContent='Ⅱ';btn.setAttribute('aria-label','Pausar radio');};
