@@ -22,7 +22,7 @@ export function mountRadio(settings={}){
  async function refresh(){if(Date.now()-refreshedAt>120000){try{await load();}catch{}}}
  function featuredNext(){const list=sorted();return list.length?list[featuredIndex%list.length]:null;}
  function pick(){const featured=featuredNext(),random=playlist.tracks.filter(t=>t.kind==='random');if(featured&&(!random.length||playedSeconds>=interval()&&playedSeconds>=retryAt))return featured;const candidates=random.filter(t=>t.id!==lastRandom);const pool=candidates.length?candidates:random;return pool.length?pool[Math.floor(Math.random()*pool.length)]:featured;}
- async function download(next){if(!next)throw Error('Sin audios disponibles');const blob=await fetchRadioBlob(next,{onProgress:p=>now.textContent='Cargando audio… '+p+'%'});return URL.createObjectURL(blob);}
+ async function download(next){if(!next)throw Error('Sin audios disponibles');const blob=await fetchRadioBlob(next,{onProgress:p=>{if(!opening)now.textContent='Cargando audio… '+p+'%';}});return URL.createObjectURL(blob);}
  function release(url){if(url)URL.revokeObjectURL(url);}
  function activate(next,url,position=0){const old=objectUrl;track=next;objectUrl=url;lastTime=position;audio.src=url;bar.value=0;if(position>0)audio.currentTime=position;if(old&&old!==url&&old!==suspended?.url)release(old);}
  async function start(next){const url=await download(next);activate(next,url);if(next.kind==='featured'){featuredIndex++;playedSeconds=0;retryAt=0;}else lastRandom=next.id;
@@ -30,7 +30,7 @@ export function mountRadio(settings={}){
    if(wants)await audio.play();first=false;}
 
  async function resumeMusic(){const saved=suspended;if(!saved)return false;suspended=null;activate(saved.track,saved.url,saved.time);gain=0;applyVolume();try{if(wants){await audio.play();await fade(1);}}finally{gain=1;applyVolume();}return true;}
- function fail(e){clearOpeningRetry();wants=false;intro.pause();audio.pause();opening=false;btn.textContent='▶';btn.setAttribute('aria-label','Reproducir radio');now.textContent=e?.name==='NotAllowedError'?'Presioná reproducir para escuchar COMUNICANEA+ RADIO':'Radio temporalmente no disponible';now.title=e?.name==='NotAllowedError'?'':String(e?.message||'');}
+ function fail(e){clearOpeningRetry();wants=false;intro.pause();audio.pause();opening=false;btn.textContent='▶';btn.setAttribute('aria-label','Reproducir radio');now.textContent=e?.name==='NotAllowedError'?'Escuchá nuestra programación':'Radio temporalmente no disponible';now.title=e?.name==='NotAllowedError'?'':String(e?.message||'');}
  async function run(task){if(loading)return;loading=true;try{await task();}catch(e){fail(e);}finally{loading=false;btn.disabled=false;gain=1;applyVolume();}}
  async function interrupt(){await run(async()=>{
    await refresh();if(!playlist.enabled||!playlist.tracks.length){retryAt=playedSeconds+60;return;}
@@ -62,7 +62,7 @@ export function mountRadio(settings={}){
    if(!playlist.tracks.length){if(opening&&!intro.paused){now.textContent='COMUNICANEA+ RADIO · Sintonizando…';retryOpening();return;}throw Error('Programación próximamente disponible');}
    if(track&&audio.getAttribute('src')&&!audio.error&&!audio.ended)await audio.play();else if(suspended)await resumeMusic();else await start(pick());
  });}
- btn.onclick=()=>{disarmAuto();if(wants&&(loading||!audio.paused||!intro.paused)){wants=false;clearOpeningRetry();writePref('nc_radio_paused','1');audio.pause();intro.pause();btn.textContent='▶';btn.setAttribute('aria-label','Reproducir radio');return;}wants=true;writePref('nc_radio_paused','0');if(loading){if(opening)void intro.play().catch(()=>{});return;}void tryPlay();};
+ btn.onclick=()=>{disarmAuto();if(wants&&(loading||!audio.paused||!intro.paused)){wants=false;clearOpeningRetry();writePref('nc_radio_paused','1');audio.pause();intro.pause();now.textContent='Escuchá nuestra programación';btn.textContent='▶';btn.setAttribute('aria-label','Reproducir radio');return;}wants=true;writePref('nc_radio_paused','0');if(loading){if(opening)void intro.play().catch(()=>{});return;}void tryPlay();};
  intro.ontimeupdate=()=>{if(opening&&Number.isFinite(intro.duration)&&intro.duration>0)bar.value=intro.currentTime/intro.duration;};
  intro.onplay=()=>{if(!wants){intro.pause();return;}disarmAuto();btn.textContent='Ⅱ';btn.setAttribute('aria-label','Pausar radio');now.textContent='COMUNICANEA+ RADIO · Sintonizando…';};
  audio.onplay=()=>{if(wants)disarmAuto();lastTime=audio.currentTime;now.textContent='Estás escuchando COMUNICANEA+ RADIO';btn.textContent='Ⅱ';btn.setAttribute('aria-label','Pausar radio');};
@@ -93,7 +93,6 @@ export function mountRadio(settings={}){
  }
  if(autoArmed){
    for(const type of activationEvents)document.addEventListener(type,onActivation,activationOptions);
-   let allowed=true;try{if(navigator.getAutoplayPolicy)allowed=navigator.getAutoplayPolicy(audio)==='allowed';}catch{}
-   if(allowed)setTimeout(()=>{if(autoArmed&&!document.hidden&&audio.paused&&intro.paused&&!loading&&readPref('nc_radio_paused')!=='1')void tryPlay();},0);
+   setTimeout(()=>{if(autoArmed&&!document.hidden&&audio.paused&&intro.paused&&!loading&&readPref('nc_radio_paused')!=='1')void tryPlay();},0);
  }
 }
