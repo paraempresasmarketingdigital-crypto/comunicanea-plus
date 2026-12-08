@@ -58,3 +58,6 @@ test('TV de lectura: cabe solamente entre la noticia y las relacionadas',()=>{
 
 import {stepChannel} from '../public/js/header-tv.mjs';
 test('Mando: los botones anterior y siguiente recorren todas las señales',()=>{assert.equal(stepChannel(0,-1,10),9);assert.equal(stepChannel(9,1,10),0);assert.equal(stepChannel(3,1,10),4);assert.equal(stepChannel(3,-1,10),2);});
+
+import {readTVAudio,applyTVAudio,mobileReading} from '../public/js/header-tv.mjs';
+test('TV: volumen y silencio se conservan al cambiar de señal',()=>{const calls=[];const player={isMuted:()=>false,getVolume:()=>37,setVolume:v=>calls.push(v),unMute:()=>calls.push('sound'),mute:()=>calls.push('mute')};const state=readTVAudio(player);assert.deepEqual(state,{muted:false,volume:37});applyTVAudio(player,state);assert.deepEqual(calls,[37,'sound']);assert.deepEqual(readTVAudio(null,state),state);assert.equal(mobileReading(390),true);assert.equal(mobileReading(1342),false);});
