@@ -339,3 +339,11 @@ body.cn-reading .cn-header-tv-controls.cn-tv-remote .cn-remote-key{width:29px;he
 body.cn-reading .cn-header-tv-controls.cn-tv-remote select{width:76px;height:29px}
 body.cn-reading .cn-header-tv-controls.cn-tv-remote svg{width:16px;height:16px}
 @media(max-width:700px){body:not(.cn-reading) .cn-av-header>.cn-header-audio{padding:15px}body:not(.cn-reading) .nc-masthead .cn-header-audio #nc-radio{min-height:124px}}
+
+/* Reading-only sound control and native player fallback. No cover redesign. */
+body.cn-reading .cn-header-tv-screen iframe{pointer-events:auto}
+body.cn-reading .cn-tv-reading-label{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:6px;color:#536a79;font-size:11px}
+.cn-tv-reading-label .cn-remote-key{display:grid;place-items:center;width:29px;height:29px;padding:0;border:1px solid #42596a;border-radius:50%;background:#233b4d;color:#fff;cursor:pointer;flex:none}
+.cn-tv-reading-label .cn-remote-key[aria-pressed=true]{background:#0e5e8c;border-color:#0e5e8c}
+.cn-tv-reading-label .cn-remote-key:disabled{opacity:.45;cursor:default}
+.cn-tv-reading-label .cn-remote-key svg{width:17px;height:17px}

@@ -51,7 +51,9 @@ import {articleTVSlot} from '../public/js/header-tv.mjs';
 test('TV de lectura: cabe solamente entre la noticia y las relacionadas',()=>{
  const slot=articleTVSlot({right:777},{left:1041},{top:12,bottom:1500},{width:1342,height:628});assert.ok(slot);assert.ok(slot.left>=789);assert.ok(slot.left+slot.width<=1029);assert.equal(slot.top,12);
  assert.equal(articleTVSlot({right:950},{left:1041},{top:12,bottom:1500},{width:1342,height:628}),null);
- assert.equal(articleTVSlot({right:777},{left:1041},{top:500,bottom:1500},{width:1342,height:628}),null);
+ const upper=articleTVSlot({right:777},{left:1041},{top:500,bottom:1500},{width:1342,height:628});assert.ok(upper);assert.equal(upper.top,371);
+ const lower=articleTVSlot({right:777},{left:1041},{top:-600,bottom:1500},{width:1342,height:628});assert.ok(lower);assert.equal(lower.top,12);
+ assert.equal(articleTVSlot({right:777},{left:1041},{top:-1500,bottom:0},{width:1342,height:628}),null);
 });
 
 import {stepChannel} from '../public/js/header-tv.mjs';
