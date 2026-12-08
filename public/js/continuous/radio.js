@@ -8,7 +8,7 @@ export function mountRadio(settings={}){
  const writePref=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
  const intro=document.createElement('audio');intro.preload='auto';intro.src='/audio/comunicanea-plus-apertura.mp3';intro.loop=true;widget.append(intro);
  let opening=false,first=true,wants=false,openingGain=1,openingRetry=null;
- let autoArmed=readPref('cnplus_radio_paused_v2')!=='1';
+ let autoArmed=settings.autoplay!==false&&readPref('cnplus_radio_paused_v2')!=='1';
  const savedVolume=readPref('nc_radio_volume');audio.volume=savedVolume!==null&&Number.isFinite(Number(savedVolume))?Math.max(0,Math.min(1,Number(savedVolume))):.25;vol.value=audio.volume;
  let playlist=null,track=null,lastRandom='',featuredIndex=0,playedSeconds=0,lastTime=0,objectUrl=null,suspended=null,failed=0,loading=false,refreshedAt=0,retryAt=0,gain=1;
  const sorted=()=>playlist.tracks.filter(t=>t.kind==='featured').sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true,sensitivity:'base'}));
@@ -92,6 +92,7 @@ export function mountRadio(settings={}){
    if(loading){if(opening&&wants)void intro.play().catch(()=>{});return;}
    void tryPlay();
  }
+ document.addEventListener('cnplus:tv-start',()=>{disarmAuto();wants=false;clearOpeningRetry();audio.pause();intro.pause();btn.textContent='▶';btn.setAttribute('aria-label','Reproducir radio');now.textContent='Radio en pausa · TV';});
  if(autoArmed){
    armAuto();
    setTimeout(()=>{if(autoArmed&&!document.hidden&&audio.paused&&intro.paused&&!loading&&readPref('cnplus_radio_paused_v2')!=='1')void tryPlay();},0);

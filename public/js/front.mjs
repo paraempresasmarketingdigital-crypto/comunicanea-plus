@@ -37,7 +37,7 @@ export function navMarkup(categories){
  const primary=sortBy(enabled.filter(c=>!geography.includes(key(c))),topics);
  const regional=sortBy(enabled.filter(c=>geography.includes(key(c))),geography);
  const link=c=>`<a href="/?seccion=${encodeURIComponent(c.name)}">${esc(c.name)}</a>`;
- return '<a href="/">Portada</a>'+primary.map(link).join('')+(regional.length?`<details class="nav-more"><summary>Provincias</summary><div class="nav-more-panel">${regional.map(link).join('')}</div></details>`:'')+'<a href="/streaming.html">Streaming</a><a href="/?seccion=Columnistas">Columnistas</a><a href="/clasificados.html">Clasificados</a>';
+ return '<a href="/">Portada</a>'+primary.map(link).join('')+(regional.length?`<details class="nav-more"><summary>Provincias</summary><div class="nav-more-panel">${regional.map(link).join('')}</div></details>`:'')+'<a href="/streaming.html">TV en vivo</a><a href="/?seccion=Columnistas">Columnistas</a><a href="/clasificados.html">Clasificados</a>';
 }
 export function bannerMarkup(b,src,wide=false){if(!b)return wide?`<div class="ad-banner"><strong>Tu marca puede estar aquí</strong><span>PUBLICIDAD · Anunciá en COMUNICANEA+</span><a href="/publicidad.html">Consultar espacios</a></div>`:`<div class="ad-slot"><span>PUBLICIDAD</span><b>Tu marca puede estar aquí</b><small>Anunciá en COMUNICANEA+</small><a href="/publicidad.html">Consultar espacios</a></div>`;
  const url=/^https:\/\//i.test(b.url||'')?b.url:'/publicidad.html';return `<div class="ad-card"><span>PUBLICIDAD</span><a href="${esc(url)}" target="_blank" rel="noopener sponsored noreferrer">${b.image?`<img src="${esc(src(b.image))}" alt="${esc(b.title)}">`:`<strong>${esc(b.title)}</strong>`}</a></div>`;

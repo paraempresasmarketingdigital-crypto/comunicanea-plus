@@ -15,7 +15,7 @@ test('Columnistas: perfiles, enlaces escapados, sección y exclusión de portada
  const a={id:'1',slug:'nota',title:'Columna',category:'Opinión',columnistId:'autor',featured:false};
  assert.equal(frontParts([a],[],link,src).count,0);
  assert.equal(frontParts([a],[],link,src,'Opinión').count,1);
- assert.match(navMarkup([]),/Columnistas/);assert.match(navMarkup([]),/Streaming/);
+ assert.match(navMarkup([]),/Columnistas/);assert.match(navMarkup([]),/TV en vivo/);
  const p={id:'autor',name:'Nombre <prueba>',bio:'Biografía',columns:[a]};
  assert.match(columnistsMarkup([p],link,src),/Nombre &lt;prueba&gt;/);
  assert.match(authorBox(p,src),/autor=autor/);
@@ -40,6 +40,6 @@ test('Menú: secciones temáticas visibles y provincias en el desplegable',()=>{
  const [dropdown,links]=tail.split('</details>');
  for(const name of names.slice(5))assert.ok(primary.includes('>'+name+'</a>'),name);
  for(const name of names.slice(0,5)){assert.ok(dropdown.includes('>'+name+'</a>'),name);assert.ok(!primary.includes('>'+name+'</a>'),name);}
- assert.match(dropdown,/<summary>Provincias<\/summary>/);assert.match(links,/Streaming/);assert.match(links,/Columnistas/);assert.match(links,/Clasificados/);
+ assert.match(dropdown,/<summary>Provincias<\/summary>/);assert.match(links,/TV en vivo/);assert.match(links,/Columnistas/);assert.match(links,/Clasificados/);
  assert.doesNotMatch(navMarkup([{name:'Chaco',enabled:false}]),/>Chaco<\/a>/);
 });

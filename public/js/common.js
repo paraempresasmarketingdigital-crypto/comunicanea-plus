@@ -1,8 +1,8 @@
 import {mountStreaming} from './streaming.js';
-import {navMarkup} from './front.mjs?v=cnplus-menu1';
+import {navMarkup} from './front.mjs?v=cnplus-tv1';
 import {mediaUrl} from './media-url.mjs';
 import {api,escaped,user} from './api.js?v=nc8';
-import {mountRadio} from './continuous/radio.js?v=cnplus-apertura3';
+import {mountRadio} from './continuous/radio.js?v=cnplus-tv1';
 import {mountEditorialBar,updateSocialPanel} from './editorial-bar.js?v=nc8';
 import {startNavigation} from './continuous/navigation.js?v=cnplus-portada3';
 const publicPage=!location.pathname.startsWith('/admin');
@@ -32,7 +32,7 @@ if(publicPage){
  const header=document.querySelector('.site-header'),brand=header?.querySelector('.brand');
  header?.classList.add('nc-masthead');
  if(brand&&!brand.querySelector('.brand-seal'))brand.innerHTML='<img class="brand-seal" src="/images/logo.svg?v=cnplus-celeste1" alt="COMUNICANEA+"><span class="brand-text"><span class="brand-title">COMUNICA<strong>NEA+</strong></span><small>Información sin fronteras</small></span>';
- mountRadio();mountEditorialBar();renderHeaderSocial();
+ mountRadio({autoplay:!document.getElementById('cn-tv')});mountEditorialBar();renderHeaderSocial();
 }
 async function loadPublicSettings(){try{
  const resp=await fetch('/data/list.json',{cache:'no-store'});if(!resp.ok)throw Error();
