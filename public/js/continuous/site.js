@@ -35,12 +35,12 @@ function render(data){
  if(s.about)setText('#page-subtitle',s.about);
  if($('#breaking')){$('#breaking').hidden=!s.breakingText;setText('#breaking-text',s.breakingText||'');}
  setText('#page-title',section||(term?`Resultados de «${q.get('q')}»`:(s.heroTitle||'La actualidad del NEA, en primer plano')));
- setText('#news-count',parts.count?parts.count+' publicaciones':'');
+ 
  setText('#list-heading',section|| (term?'Resultados de búsqueda':'Más noticias del NEA'));
  setHtml('#lead-container',parts.lead);setHtml('#news-grid',parts.grid);setHtml('#policiales-grid',parts.police);
  const pg=$('#policiales-grid');if(pg){pg.hidden=!!(section||term);if(pg.previousElementSibling)pg.previousElementSibling.hidden=pg.hidden;}
  if(section){const cta=$('.newsroom-cta');if(cta){cta.href='/admin/#articles?category='+encodeURIComponent(section);cta.textContent='+ Añadir noticia en '+section;}}
- if(section==='Columnistas'){const profiles=Array.isArray(data.columnists)?data.columnists:[];setHtml('#lead-container','');setHtml('#news-grid',columnistsMarkup(profiles,link,src,q.get('autor')||'',term,q.get('pagina')||1));setText('#news-count',profiles.length+' columnistas');setText('#list-heading','Columnistas');const cta=$('.newsroom-cta');if(cta){cta.href='/admin/#columnists';cta.textContent='+ Crear columnista';}}
+ if(section==='Columnistas'){const profiles=Array.isArray(data.columnists)?data.columnists:[];setHtml('#lead-container','');setHtml('#news-grid',columnistsMarkup(profiles,link,src,q.get('autor')||'',term,q.get('pagina')||1));setText('#list-heading','Columnistas');const cta=$('.newsroom-cta');if(cta){cta.href='/admin/#columnists';cta.textContent='+ Crear columnista';}}
  setHtml('#ad-top',parts.top);setHtml('#ad-inline',parts.inline);setHtml('#ad-side',parts.side);
  if(root.isConnected)delete document.body.dataset.ncQueryPending;
 }
