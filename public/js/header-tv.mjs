@@ -8,6 +8,7 @@ export function articleTVSlot(article,sidebar,main,viewport){
  if(width<218||main.bottom<top+285||viewport.height<top+285)return null;
  return {left:left+Math.floor((right-left-width)/2),top,width};
 }
+export function stepChannel(index,delta,count){return count>0?((index+delta)%count+count)%count:0}
 export function mountHeaderTV(){
  const media=document.querySelector('.nc-header-media'),radio=document.getElementById('nc-radio');
  if(!media||!radio||media.querySelector('.cn-header-tv'))return;
@@ -25,17 +26,31 @@ export function mountHeaderTV(){
  const select=document.createElement('select');select.setAttribute('aria-label','Cambiar canal');
  for(const [i,ch] of channels.entries()){const o=document.createElement('option');o.value=String(i);o.textContent=ch[0];select.append(o)}
  select.value=String(channels.indexOf(defaultChannel));
- const button=document.createElement('button');button.type='button';controls.append(select,button);
- const source=document.createElement('a');source.className='cn-header-tv-source';source.target='_blank';source.rel='noopener noreferrer';source.textContent='Señal oficial';controls.append(source);
+ const icons={
+  power:'<path d="M12 2v10M6.1 5.8a9 9 0 1 0 11.8 0"/>',
+  previous:'<path d="m15 18-6-6 6-6"/>',
+  next:'<path d="m9 18 6-6-6-6"/>'
+ };
+ function remoteButton(kind,label){
+  const b=document.createElement('button');b.type='button';b.className='cn-remote-key cn-remote-'+kind;b.title=label;b.setAttribute('aria-label',label);
+  b.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[kind]+'</svg>';return b;
+ }
+ controls.classList.add('cn-tv-remote');controls.setAttribute('role','group');controls.setAttribute('aria-label','Control remoto de televisión');
+ const button=remoteButton('power','Encender televisión'),previous=remoteButton('previous','Canal anterior'),next=remoteButton('next','Canal siguiente');
+ controls.append(button,previous,select,next);
+ const source=document.createElement('a');source.className='cn-header-tv-source';source.target='_blank';source.rel='noopener noreferrer';source.textContent='Señal oficial';panel.querySelector('.cn-header-tv-label').append(source);
+ function updatePower(){const label=active?'Apagar televisión':'Encender televisión';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(active));}
  let active=false,reading=!!document.querySelector('main.article-layout'),currentMain=null,raf=0;
  const quietLabel=document.createElement('span');quietLabel.className='cn-tv-reading-label';quietLabel.textContent='Sin sonido durante la lectura';panel.append(quietLabel);
  function play(automatic=false){
   const ch=channels[Number(select.value)];if(!ch)return;
   document.dispatchEvent(new Event('cnplus:tv-start'));
-  const frame=document.createElement('iframe');frame.title=ch[0]+' · Televisión en vivo';frame.src='https://www.youtube-nocookie.com/embed/'+ch[3]+'?autoplay=1&playsinline=1'+((automatic||reading)?'&mute=1':'')+(reading?'&controls=0&disablekb=1':'');if(reading)frame.tabIndex=-1;frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';screen.replaceChildren(frame);source.href=ch[4];active=true;button.textContent='Detener';
+  const frame=document.createElement('iframe');frame.title=ch[0]+' · Televisión en vivo';frame.src='https://www.youtube-nocookie.com/embed/'+ch[3]+'?autoplay=1&playsinline=1'+((automatic||reading)?'&mute=1':'')+(reading?'&controls=0&disablekb=1':'');if(reading)frame.tabIndex=-1;frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';screen.replaceChildren(frame);source.href=ch[4];active=true;updatePower();
  }
- function stop(){active=false;const label=document.createElement('span');label.textContent='Televisión en pausa';screen.replaceChildren(label);button.textContent='Ver TV'}
+ function stop(){active=false;const label=document.createElement('span');label.textContent='Televisión en pausa';screen.replaceChildren(label);updatePower()}
  button.onclick=()=>active?stop():play();select.onchange=()=>play();
+ const step=delta=>{select.value=String(stepChannel(Number(select.value),delta,channels.length));play()};
+ previous.onclick=()=>step(-1);next.onclick=()=>step(1);
  document.addEventListener('cnplus:radio-start',stop);
  function layout(){
   raf=0;if(!reading||!currentMain)return;

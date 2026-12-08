@@ -305,3 +305,37 @@ body.cn-reading .cn-header-tv-controls select,body.cn-reading .cn-header-tv-cont
 .cn-tv-reading-label{display:none}
 body.cn-reading .cn-tv-reading-label{display:block;color:#536a79;font-size:11px;margin-top:6px}
 @media(max-width:700px){body.nc-editorial-v12.cn-reading .nc-masthead .brandrow.cn-av-header{grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "audio" "links";gap:8px}}
+
+/* Cabecera audiovisual: módulos equilibrados y mando flotante, sin invadir las noticias. */
+body:not(.cn-reading).nc-editorial-v12 .nc-masthead .brandrow.cn-av-header{column-gap:16px}
+@media(min-width:1101px){
+ body:not(.cn-reading).nc-editorial-v12 .nc-masthead .brandrow.cn-av-header{grid-template-columns:minmax(320px,34%) minmax(0,32%) minmax(0,1fr);grid-template-areas:"radio audio brand" "radio audio links";align-items:center}
+ body:not(.cn-reading) .cn-av-header>.cn-header-audio{align-self:stretch;min-height:0}
+ body:not(.cn-reading) .cn-av-header>.nc-header-media{align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+}
+body:not(.cn-reading) .cn-av-header>.cn-header-audio{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:20px;position:relative;overflow:hidden;border-color:#d4e1e9;background:linear-gradient(145deg,#f6fafc,#fff);border-radius:7px}
+body:not(.cn-reading) .cn-header-radio-label{font-size:12px;letter-spacing:.12em;color:#0e5e8c;margin:0}
+body:not(.cn-reading) .nc-masthead .cn-header-audio #nc-radio{display:flex!important;flex-direction:column;justify-content:center;min-height:150px;background:#fff!important;border:1px solid #d4e1e9!important;padding:18px!important;border-radius:5px}
+body.nc-editorial-v12 .nc-masthead .cn-header-audio #nc-radio .nc-radio-top b{color:#18394d!important;background:none!important;font-size:clamp(15px,1.45vw,21px);letter-spacing:-.02em}
+body:not(.cn-reading) .nc-masthead .cn-header-audio .nc-radio-controls{margin-top:17px;gap:12px;align-items:center}
+body:not(.cn-reading) .nc-masthead .cn-header-audio .nc-play{width:49px;height:49px;border-radius:50%;background:#0e5e8c!important;color:#fff!important;border:0!important;font-size:20px}
+body:not(.cn-reading) .cn-header-audio .nc-now{font-size:14px;color:#435c6d}
+body:not(.cn-reading) .cn-header-audio .nc-volume input{width:clamp(52px,5vw,78px)}
+body:not(.cn-reading) .cn-header-audio .nc-header-social{justify-content:center!important;gap:10px!important;margin-top:4px!important}
+.cn-header-tv{position:relative;border-radius:7px;padding:10px 10px 13px}
+.cn-header-tv-label{flex-wrap:wrap;justify-content:flex-start;gap:7px;font-size:12px}
+.cn-header-tv-label strong{margin-right:auto}
+.cn-header-tv-label .cn-header-tv-source{font-size:11px;font-weight:600}
+.cn-header-tv-screen{border-radius:4px}
+.cn-header-tv-controls.cn-tv-remote{position:relative;z-index:2;width:max-content;max-width:100%;margin:9px auto 0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:5px;padding:5px;background:#142b3b;border:1px solid #31495a;border-radius:30px;box-shadow:0 4px 10px #152c3d26;box-sizing:border-box}
+.cn-header-tv-controls.cn-tv-remote .cn-remote-key{display:grid;place-items:center;flex:0 0 35px;width:35px;height:35px;padding:0;border:1px solid #42596a;border-radius:50%;background:#233b4d;color:#fff;cursor:pointer}
+.cn-header-tv-controls.cn-tv-remote .cn-remote-key:hover,.cn-header-tv-controls.cn-tv-remote .cn-remote-key:focus-visible{background:#3a576b}
+.cn-header-tv-controls.cn-tv-remote .cn-remote-power[aria-pressed=true]{color:#fff;background:#a22e39;border-color:#b8444e}
+.cn-header-tv-controls.cn-tv-remote select{flex:0 1 124px;min-width:60px;width:124px;max-width:40%;height:35px;font-size:12px;font-weight:750;padding:4px 6px;color:#fff;background:#233b4d;border:1px solid #42596a;border-radius:18px}
+.cn-header-tv-controls.cn-tv-remote select option{background:#fff;color:#142b3b}
+body.cn-reading .cn-header-tv-screen{aspect-ratio:16/9;min-height:0;max-height:none}
+body.cn-reading .cn-header-tv-controls.cn-tv-remote{padding:4px;gap:3px;margin-top:6px}
+body.cn-reading .cn-header-tv-controls.cn-tv-remote .cn-remote-key{width:29px;height:29px;flex-basis:29px}
+body.cn-reading .cn-header-tv-controls.cn-tv-remote select{width:76px;height:29px}
+body.cn-reading .cn-header-tv-controls.cn-tv-remote svg{width:16px;height:16px}
+@media(max-width:700px){body:not(.cn-reading) .cn-av-header>.cn-header-audio{padding:15px}body:not(.cn-reading) .nc-masthead .cn-header-audio #nc-radio{min-height:124px}}

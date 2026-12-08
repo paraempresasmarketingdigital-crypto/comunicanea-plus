@@ -53,3 +53,6 @@ test('TV de lectura: cabe solamente entre la noticia y las relacionadas',()=>{
  assert.equal(articleTVSlot({right:950},{left:1041},{top:12,bottom:1500},{width:1342,height:628}),null);
  assert.equal(articleTVSlot({right:777},{left:1041},{top:500,bottom:1500},{width:1342,height:628}),null);
 });
+
+import {stepChannel} from '../public/js/header-tv.mjs';
+test('Mando: los botones anterior y siguiente recorren todas las señales',()=>{assert.equal(stepChannel(0,-1,10),9);assert.equal(stepChannel(9,1,10),0);assert.equal(stepChannel(3,1,10),4);assert.equal(stepChannel(3,-1,10),2);});
