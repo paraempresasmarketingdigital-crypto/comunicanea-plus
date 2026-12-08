@@ -43,3 +43,6 @@ test('Menú: secciones temáticas visibles y provincias en el desplegable',()=>{
  assert.match(dropdown,/<summary>Provincias<\/summary>/);assert.match(links,/TV en vivo/);assert.match(links,/Columnistas/);assert.match(links,/Clasificados/);
  assert.doesNotMatch(navMarkup([{name:'Chaco',enabled:false}]),/>Chaco<\/a>/);
 });
+
+import {channels,defaultChannel} from '../public/js/tv-channels.mjs';
+test('Televisión: C5N es la señal inicial y el catálogo conserva las demás opciones',()=>{assert.equal(defaultChannel[0],'C5N');assert.equal(channels[0][0],'C5N');assert.ok(channels.some(c=>c[0]==='TN'));assert.equal(new Set(channels.map(c=>c[0])).size,channels.length);assert.ok(channels.every(c=>/^[A-Za-z0-9_-]{11}$/.test(c[3])));});

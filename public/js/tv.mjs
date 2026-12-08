@@ -1,4 +1,4 @@
-import {channels} from './tv-channels.mjs';
+import {channels,defaultChannel} from './tv-channels.mjs?v=2';
 const root=document.getElementById('cn-tv');
 if(root){
  const $=id=>document.getElementById(id),screen=$('tv-screen'),initial=screen.firstElementChild.cloneNode(true),title=$('tv-title'),status=$('tv-status'),source=$('tv-source'),stop=$('tv-stop'),list=$('tv-channels'),filters=$('tv-filters');
@@ -16,5 +16,5 @@ if(root){
  }
  stop.onclick=()=>{selected=null;screen.replaceChildren(initial.cloneNode(true));title.textContent='Tu ventana a la televisión argentina';status.textContent='Seleccioná un canal.';source.hidden=true;stop.hidden=true;render()};
  document.addEventListener('cnplus:radio-start',()=>{if(selected)stop.click()});
- play(channels[0],true);
+ play(defaultChannel,true);
 }

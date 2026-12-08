@@ -3,7 +3,7 @@ import {navMarkup} from './front.mjs?v=cnplus-tv1';
 import {mediaUrl} from './media-url.mjs';
 import {api,escaped,user} from './api.js?v=nc8';
 import {mountRadio} from './continuous/radio.js?v=cnplus-tv2';
-import {mountHeaderTV} from './header-tv.mjs?v=1';
+import {mountHeaderTV} from './header-tv.mjs?v=2';
 import {mountEditorialBar,updateSocialPanel} from './editorial-bar.js?v=nc8';
 import {startNavigation} from './continuous/navigation.js?v=cnplus-portada3';
 const publicPage=!location.pathname.startsWith('/admin');
@@ -14,7 +14,7 @@ const ncNetworks=[
  ['youtubeUrl','YouTube','youtube.com','#e00019','<rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 8.5 16 12 10 15.5z" fill="white"/>']
 ];
 function renderHeaderSocial(settings={}){
- const media=document.querySelector('.nc-header-media');if(!media)return;
+ const media=document.querySelector('.cn-header-audio')||document.querySelector('.nc-header-media');if(!media)return;
  let row=media.querySelector('.nc-header-social');
  if(!row){row=document.createElement('div');row.className='nc-header-social';row.setAttribute('role','group');row.setAttribute('aria-label','Redes sociales de ComunicaNEA+');Object.assign(row.style,{display:'flex',justifyContent:'flex-end',alignItems:'center',flexWrap:'wrap',gap:'7px',marginTop:'7px'});media.append(row);}
  row.replaceChildren();
