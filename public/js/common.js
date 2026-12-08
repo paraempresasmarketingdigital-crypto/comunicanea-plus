@@ -2,7 +2,7 @@ import {mountStreaming} from './streaming.js';
 import {navMarkup} from './front.mjs?v=cnplus-portada3';
 import {mediaUrl} from './media-url.mjs';
 import {api,escaped,user} from './api.js?v=nc8';
-import {mountRadio} from './continuous/radio.js?v=nc8';
+import {mountRadio} from './continuous/radio.js?v=cnplus-apertura1';
 import {mountEditorialBar,updateSocialPanel} from './editorial-bar.js?v=nc8';
 import {startNavigation} from './continuous/navigation.js?v=cnplus-portada3';
 const publicPage=!location.pathname.startsWith('/admin');
