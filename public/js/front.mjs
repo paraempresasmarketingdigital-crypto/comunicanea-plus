@@ -26,6 +26,14 @@ export function frontMarkup(items,link,src){
 }
 
 // Un único renderizador para el HTML compilado y las actualizaciones en el navegador.
+function mobileNavMarkup(categories){
+ const names=[...new Map(categories.filter(c=>c?.name&&c.enabled!==false&&c.enabled!=='false').map(c=>[String(c.name).trim().toLocaleLowerCase('es-AR'),String(c.name).trim()])).values()];
+ const preferred=['Actualidad','Política','Economía'];
+ const visible=preferred.map(n=>names.find(x=>x.toLocaleLowerCase('es-AR')===n.toLocaleLowerCase('es-AR'))).filter(Boolean);
+ const rest=names.filter(n=>!visible.includes(n)&&n!=='Columnistas'&&n!=='Clasificados'&&n!=='TV en vivo');
+ const link=n=>`<a href="/?seccion=${encodeURIComponent(n)}">${esc(n)}</a>`;
+ return '<div class="nav-mobile" role="group" aria-label="Navegación móvil"><a href="/">Portada</a>'+visible.map(link).join('')+'<details class="nav-mobile-more"><summary>Ver más</summary><div class="nav-mobile-panel">'+rest.map(link).join('')+'<a href="/streaming.html">TV en vivo</a><a href="/?seccion=Columnistas">Columnistas</a><a href="/clasificados.html">Clasificados</a></div></details></div>';
+}
 export function navMarkup(categories){
  const themes=['Actualidad','Policiales','Política','Economía','Sociedad','Locales','Interior','Educación','Salud','Deportes','Cultura','Opinión','Entretenimiento','Tecnología'];
  const regions=['Región NEA','Chaco','Corrientes','Formosa','Misiones'];
@@ -37,7 +45,7 @@ export function navMarkup(categories){
  const primary=sortBy(enabled.filter(c=>!geography.includes(key(c))),topics);
  const regional=sortBy(enabled.filter(c=>geography.includes(key(c))),geography);
  const link=c=>`<a href="/?seccion=${encodeURIComponent(c.name)}">${esc(c.name)}</a>`;
- return '<a href="/">Portada</a>'+primary.map(link).join('')+(regional.length?`<details class="nav-more"><summary>Provincias</summary><div class="nav-more-panel">${regional.map(link).join('')}</div></details>`:'')+'<a href="/streaming.html">TV en vivo</a><a href="/?seccion=Columnistas">Columnistas</a><a href="/clasificados.html">Clasificados</a>';
+ return '<a href="/">Portada</a>'+primary.map(link).join('')+(regional.length?`<details class="nav-more"><summary>Provincias</summary><div class="nav-more-panel">${regional.map(link).join('')}</div></details>`:'')+'<a href="/streaming.html">TV en vivo</a><a href="/?seccion=Columnistas">Columnistas</a><a href="/clasificados.html">Clasificados</a>'+mobileNavMarkup([...primary,...regional]);
 }
 export function bannerMarkup(b,src,wide=false){if(!b)return wide?`<div class="ad-banner"><strong>Tu marca puede estar aquí</strong><span>PUBLICIDAD · Anunciá en COMUNICANEA+</span><a href="/publicidad.html">Consultar espacios</a></div>`:`<div class="ad-slot"><span>PUBLICIDAD</span><b>Tu marca puede estar aquí</b><small>Anunciá en COMUNICANEA+</small><a href="/publicidad.html">Consultar espacios</a></div>`;
  const url=/^https:\/\//i.test(b.url||'')?b.url:'/publicidad.html';return `<div class="ad-card"><span>PUBLICIDAD</span><a href="${esc(url)}" target="_blank" rel="noopener sponsored noreferrer">${b.image?`<img src="${esc(src(b.image))}" alt="${esc(b.title)}">`:`<strong>${esc(b.title)}</strong>`}</a></div>`;
