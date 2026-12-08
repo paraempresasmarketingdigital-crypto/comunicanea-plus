@@ -27,12 +27,17 @@ export function frontMarkup(items,link,src){
 
 // Un único renderizador para el HTML compilado y las actualizaciones en el navegador.
 export function navMarkup(categories){
- const featured=['Región NEA','Chaco','Corrientes','Formosa','Misiones','Actualidad','Política','Economía'];
- const cats=categories?.length?categories:featured.map(name=>({name}));
- const ordered=[...cats].sort((a,b)=>{const ai=featured.indexOf(a.name),bi=featured.indexOf(b.name);return (ai<0?100:ai)-(bi<0?100:bi);});
- const primary=ordered.filter(c=>featured.includes(c.name)),extra=ordered.filter(c=>!featured.includes(c.name));
+ const themes=['Actualidad','Policiales','Política','Economía','Sociedad','Locales','Interior','Educación','Salud','Deportes','Cultura','Opinión','Entretenimiento','Tecnología'];
+ const regions=['Región NEA','Chaco','Corrientes','Formosa','Misiones'];
+ const cats=categories?.length?categories:[...themes,...regions].map(name=>({name}));
+ const enabled=cats.filter(c=>c?.name&&c.enabled!==false&&c.enabled!=='false');
+ const key=c=>String(c.name).normalize('NFC').trim().toLocaleLowerCase('es-AR');
+ const sortBy=(list,order)=>[...list].sort((a,b)=>{const ai=order.indexOf(key(a)),bi=order.indexOf(key(b));return (ai<0?100:ai)-(bi<0?100:bi)||((Number(a.sort)||0)-(Number(b.sort)||0));});
+ const geography=regions.map(name=>key({name})),topics=themes.map(name=>key({name}));
+ const primary=sortBy(enabled.filter(c=>!geography.includes(key(c))),topics);
+ const regional=sortBy(enabled.filter(c=>geography.includes(key(c))),geography);
  const link=c=>`<a href="/?seccion=${encodeURIComponent(c.name)}">${esc(c.name)}</a>`;
- return '<a href="/">Portada</a>'+primary.map(link).join('')+(extra.length?`<details class="nav-more"><summary>Más secciones</summary><div class="nav-more-panel">${extra.map(link).join('')}</div></details>`:'')+'<a href="/streaming.html">Streaming</a><a href="/?seccion=Columnistas">Columnistas</a><a href="/clasificados.html">Clasificados</a>';
+ return '<a href="/">Portada</a>'+primary.map(link).join('')+(regional.length?`<details class="nav-more"><summary>Provincias</summary><div class="nav-more-panel">${regional.map(link).join('')}</div></details>`:'')+'<a href="/streaming.html">Streaming</a><a href="/?seccion=Columnistas">Columnistas</a><a href="/clasificados.html">Clasificados</a>';
 }
 export function bannerMarkup(b,src,wide=false){if(!b)return wide?`<div class="ad-banner"><strong>Tu marca puede estar aquí</strong><span>PUBLICIDAD · Anunciá en COMUNICANEA+</span><a href="/publicidad.html">Consultar espacios</a></div>`:`<div class="ad-slot"><span>PUBLICIDAD</span><b>Tu marca puede estar aquí</b><small>Anunciá en COMUNICANEA+</small><a href="/publicidad.html">Consultar espacios</a></div>`;
  const url=/^https:\/\//i.test(b.url||'')?b.url:'/publicidad.html';return `<div class="ad-card"><span>PUBLICIDAD</span><a href="${esc(url)}" target="_blank" rel="noopener sponsored noreferrer">${b.image?`<img src="${esc(src(b.image))}" alt="${esc(b.title)}">`:`<strong>${esc(b.title)}</strong>`}</a></div>`;

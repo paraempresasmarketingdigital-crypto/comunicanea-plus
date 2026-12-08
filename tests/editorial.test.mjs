@@ -32,3 +32,14 @@ test('Markdown: no admite HTML arbitrario ni enlaces javascript',()=>{
  assert.doesNotMatch(markdown('<script>alert(1)</script>'),/<script>/);
  assert.equal(safeUrl('javascript:alert(1)'),'');
 });
+
+test('Menú: secciones temáticas visibles y provincias en el desplegable',()=>{
+ const names=['Región NEA','Chaco','Corrientes','Formosa','Misiones','Actualidad','Policiales','Política','Economía','Sociedad','Locales','Interior','Educación','Salud','Deportes','Cultura','Opinión','Entretenimiento','Tecnología'];
+ const markup=navMarkup(names.map(name=>({name,enabled:true})));
+ const [primary,tail]=markup.split('<details class="nav-more">');
+ const [dropdown,links]=tail.split('</details>');
+ for(const name of names.slice(5))assert.ok(primary.includes('>'+name+'</a>'),name);
+ for(const name of names.slice(0,5)){assert.ok(dropdown.includes('>'+name+'</a>'),name);assert.ok(!primary.includes('>'+name+'</a>'),name);}
+ assert.match(dropdown,/<summary>Provincias<\/summary>/);assert.match(links,/Streaming/);assert.match(links,/Columnistas/);assert.match(links,/Clasificados/);
+ assert.doesNotMatch(navMarkup([{name:'Chaco',enabled:false}]),/>Chaco<\/a>/);
+});
