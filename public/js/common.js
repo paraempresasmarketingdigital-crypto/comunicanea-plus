@@ -3,7 +3,7 @@ import {navMarkup} from './front.mjs?v=cnplus-nav1';
 import {mediaUrl} from './media-url.mjs';
 import {api,escaped,user} from './api.js?v=nc8';
 import {mountRadio} from './continuous/radio.js?v=cnplus-tv2';
-import {mountHeaderTV,syncHeaderTV} from './header-tv.mjs?v=13';
+import {mountHeaderTV,syncHeaderTV} from './header-tv.mjs?v=cnplus-reading17';
 import {mountEditorialBar,updateSocialPanel} from './editorial-bar.js?v=nc8';
 import {startNavigation} from './continuous/navigation.js?v=cnplus-nav1';
 const publicPage=!location.pathname.startsWith('/admin');
