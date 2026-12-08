@@ -31,7 +31,7 @@ export function mountHeaderTV(){
  audioPanel.append(heading,radio);media.after(audioPanel);
  media.parentElement.classList.add('cn-av-header');
  const panel=document.createElement('section');panel.className='cn-header-tv';panel.setAttribute('aria-label','Televisión en vivo');
- panel.innerHTML='<div class="cn-header-tv-label"><strong>COMUNICANEA+ TV</strong><a href="/streaming.html">Todos los canales</a></div>';
+ panel.innerHTML='<div class="cn-header-tv-label"><strong>COMUNICANEA+ TV</strong></div>';
  media.prepend(panel);
  if(isTV)return;
  const screen=document.createElement('div');screen.className='cn-header-tv-screen';panel.append(screen);
@@ -53,7 +53,6 @@ export function mountHeaderTV(){
  controls.classList.add('cn-tv-remote');controls.setAttribute('role','group');controls.setAttribute('aria-label','Control remoto de televisión');
  const button=remoteButton('power','Encender televisión'),previous=remoteButton('previous','Canal anterior'),next=remoteButton('next','Canal siguiente');
  controls.append(button,previous,select,next);
- const source=document.createElement('a');source.className='cn-header-tv-source';source.target='_blank';source.rel='noopener noreferrer';source.textContent='Señal oficial';panel.querySelector('.cn-header-tv-label').append(source);
  function updatePower(){const label=active?'Apagar televisión':'Encender televisión';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(active));}
  let active=false,reading=!!document.querySelector('main.article-layout'),currentMain=null,raf=0,muted=true,player=null,ready=false,frame=null;
  const quietLabel=document.createElement('div');quietLabel.className='cn-tv-reading-label';panel.append(quietLabel);
@@ -65,7 +64,7 @@ export function mountHeaderTV(){
  function play(automatic=false,desiredMute=automatic||reading?true:muted){
   const ch=channels[Number(select.value)];if(!ch)return;
   document.dispatchEvent(new Event('cnplus:tv-start'));clearPlayer();muted=desiredMute;
-  const node=document.createElement('iframe');frame=node;node.title=ch[0]+' · Televisión en vivo';node.src='https://www.youtube-nocookie.com/embed/'+ch[3]+'?autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)+(muted?'&mute=1':'&mute=0');node.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';node.allowFullscreen=true;node.referrerPolicy='strict-origin-when-cross-origin';screen.replaceChildren(node);source.href=ch[4];active=true;updatePower();updateSound();
+  const node=document.createElement('iframe');frame=node;node.title=ch[0]+' · Televisión en vivo';node.src='https://www.youtube-nocookie.com/embed/'+ch[3]+'?autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)+(muted?'&mute=1':'&mute=0');node.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';node.allowFullscreen=true;node.referrerPolicy='strict-origin-when-cross-origin';screen.replaceChildren(node);active=true;updatePower();updateSound();
   void youtubeAPI().then(YT=>{if(!YT||!active||frame!==node)return;try{player=new YT.Player(node,{events:{onReady:e=>{if(frame!==node)return;ready=true;try{if(muted)e.target.mute();else e.target.unMute()}catch{}},onStateChange:e=>{if(frame!==node||!ready)return;try{muted=e.target.isMuted();updateSound()}catch{}},onAutoplayBlocked:()=>{if(frame===node){soundText.textContent='Activá el sonido en el reproductor'}}}})}catch{}});
  }
  function stop(){active=false;clearPlayer();const label=document.createElement('span');label.textContent='Televisión en pausa';screen.replaceChildren(label);updatePower();updateSound()}
