@@ -3,7 +3,7 @@ import {navMarkup} from './front.mjs?v=cnplus-tv1';
 import {mediaUrl} from './media-url.mjs';
 import {api,escaped,user} from './api.js?v=nc8';
 import {mountRadio} from './continuous/radio.js?v=cnplus-tv2';
-import {mountHeaderTV} from './header-tv.mjs?v=2';
+import {mountHeaderTV,syncHeaderTV} from './header-tv.mjs?v=3';
 import {mountEditorialBar,updateSocialPanel} from './editorial-bar.js?v=nc8';
 import {startNavigation} from './continuous/navigation.js?v=cnplus-portada3';
 const publicPage=!location.pathname.startsWith('/admin');
@@ -51,7 +51,7 @@ if(publicPage)document.addEventListener('error',e=>{const img=e.target;if(img?.t
 // Edición visual: sólo aparece cuando una cuenta editorial inicia sesión.
 let editorObservers=[];
 function refreshEditor(){
- if(publicPage)void mountStreaming();
+ if(publicPage){syncHeaderTV();void mountStreaming();}
  updateSocialPanel();
  editorObservers.forEach(o=>o.disconnect());editorObservers=[];document.querySelector('.editor-fab')?.remove();document.body.classList.remove('staff-editor');
 const editorialUser=user();

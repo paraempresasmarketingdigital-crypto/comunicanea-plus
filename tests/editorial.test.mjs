@@ -46,3 +46,10 @@ test('Menú: secciones temáticas visibles y provincias en el desplegable',()=>{
 
 import {channels,defaultChannel} from '../public/js/tv-channels.mjs';
 test('Televisión: C5N es la señal inicial y el catálogo conserva las demás opciones',()=>{assert.equal(defaultChannel[0],'C5N');assert.equal(channels[0][0],'C5N');assert.ok(channels.some(c=>c[0]==='TN'));assert.equal(new Set(channels.map(c=>c[0])).size,channels.length);assert.ok(channels.every(c=>/^[A-Za-z0-9_-]{11}$/.test(c[3])));});
+
+import {articleTVSlot} from '../public/js/header-tv.mjs';
+test('TV de lectura: cabe solamente entre la noticia y las relacionadas',()=>{
+ const slot=articleTVSlot({right:777},{left:1041},{top:12,bottom:1500},{width:1342,height:628});assert.ok(slot);assert.ok(slot.left>=789);assert.ok(slot.left+slot.width<=1029);assert.equal(slot.top,12);
+ assert.equal(articleTVSlot({right:950},{left:1041},{top:12,bottom:1500},{width:1342,height:628}),null);
+ assert.equal(articleTVSlot({right:777},{left:1041},{top:500,bottom:1500},{width:1342,height:628}),null);
+});

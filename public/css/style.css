@@ -286,3 +286,22 @@ body .nc-header-audio .nc-radio-top b{color:#18394d!important;font-size:clamp(12
 .cn-av-header .brand{min-width:0}.cn-av-header .brand-text{min-width:0;padding-left:10px}.cn-av-header .brand .brand-title,.cn-av-header .brand-title strong{font-size:clamp(22px,2.45vw,42px);overflow-wrap:anywhere}
 @media(min-width:701px) and (max-width:1100px){body.nc-editorial-v12 .nc-masthead .brandrow.cn-av-header{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"brand links" "radio audio";gap:12px 16px}.cn-av-header .brand{justify-content:flex-start}}
 @media(max-width:700px){body.nc-editorial-v12 .nc-masthead .brandrow.cn-av-header{grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "radio" "audio" "links";gap:8px}.cn-av-header>.cn-header-audio{max-width:640px;margin-inline:auto}.cn-av-header .brand{justify-content:flex-start}.cn-header-tv-screen{min-height:0}}
+
+/* Reading view: preserve the article layout. The existing player uses only the
+   empty horizontal gap; on narrow screens the TV navigation remains available. */
+body.nc-editorial-v12.cn-reading .nc-masthead .brandrow.cn-av-header{position:relative;grid-template-columns:minmax(0,1fr) minmax(230px,32%);grid-template-areas:"brand audio" "links audio";gap:8px 20px}
+body.cn-reading .cn-av-header>.nc-header-media{position:absolute;left:0;top:0;width:0;height:0;min-width:0;max-width:0;overflow:visible;pointer-events:none}
+body.cn-reading .cn-av-header .brand{justify-content:flex-start}
+body.cn-reading .cn-av-header .header-links{justify-content:flex-start}
+body.cn-reading .cn-header-tv{display:none}
+body.cn-reading .cn-header-tv.cn-tv-gap-visible{display:block;position:fixed;z-index:20;left:var(--tv-gap-left);top:var(--tv-gap-top);width:var(--tv-gap-width);max-width:none;box-sizing:border-box;margin:0;padding:7px;pointer-events:auto}
+body.cn-reading .cn-header-tv-label{flex-wrap:wrap;gap:4px;font-size:11px}
+body.cn-reading .cn-header-tv-label strong{font-size:12px}
+body.cn-reading .cn-header-tv-label a,body.cn-reading .cn-header-tv-source{font-size:11px}
+body.cn-reading .cn-header-tv-screen{min-height:200px;max-height:200px;aspect-ratio:auto}
+body.cn-reading .cn-header-tv-screen iframe{pointer-events:none}
+body.cn-reading .cn-header-tv-controls{gap:5px}
+body.cn-reading .cn-header-tv-controls select,body.cn-reading .cn-header-tv-controls button{font-size:12px;padding:5px 6px}
+.cn-tv-reading-label{display:none}
+body.cn-reading .cn-tv-reading-label{display:block;color:#536a79;font-size:11px;margin-top:6px}
+@media(max-width:700px){body.nc-editorial-v12.cn-reading .nc-masthead .brandrow.cn-av-header{grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "audio" "links";gap:8px}}
