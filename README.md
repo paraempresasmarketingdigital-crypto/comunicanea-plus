@@ -20,6 +20,3 @@ npm run build genera portada, artículos y sitemap en public. El logo vectorial 
 
 ## Actualización 1.1
 La compilación y las pruebas son obligatorias antes de publicar un snapshot nuevo. Los perfiles, encuadres y videos se renderizan también en las noticias en vivo. No se reemplaza el backend instalado ni se alteran las credenciales o las redes sociales. La radio requiere audios propios y la transmisión una URL válida configurada en Redacción. Para comprobación local: `npm run build && npm test`.
-
-## Cuentas editoriales sin correo
-El rol Periodista admite un nombre de usuario sin correo electrónico. Las contraseñas iniciales o restablecidas por el superwebmaster se deben cambiar antes de usar cualquier acción privada. Para matricular las dos cuentas Marce y René: actualizar Code.gs en Apps Script, configurar temporalmente la propiedad privada CNPLUS_TEMP_JOURNALIST_PASSWORD, ejecutar crearPeriodistasComunicaNeaPlus() y actualizar la implementación web existente con una nueva versión. La función migra la hoja Users, conserva las cuentas preexistentes y elimina la propiedad de contraseña al terminar. Los usuarios ingresan en /cuenta.html con marce o rene. Nunca guardar una contraseña inicial en GitHub.
