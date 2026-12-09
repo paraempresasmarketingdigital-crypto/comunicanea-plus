@@ -6,7 +6,7 @@
  */
 const NC = {
   sheets: {
-    Users:['id','email','name','role','hash','salt','status','createdAt','sessionVer'],
+    Users:['id','email','name','role','hash','salt','status','createdAt','sessionVer','mustChangePassword'],
     Articles:['id','slug','title','subtitle','body','image','imageAlt','category','authorId','authorName','status','featured','sourceName','sourceUrl','showSource','origin','importedAt','publishedAt','expiresAt','permanent','createdAt','updatedAt','updatedBy','version','seoDescription','videoUrl','columnistId'],
     Columnists:['id','name','bio','image','createdAt','updatedAt','profession','instagram','facebook','youtube','website','works'],
     Versions:['id','articleId','version','editorId','snapshot','at'],
@@ -87,7 +87,7 @@ function currentUser(token){
     return u&&Number(u.sessionVer||1)===Number(p.ver)?u:null;
   }catch(e){return null;}
 }
-function safeUser(u){return {id:u.id,name:u.name,email:u.email,role:u.role,status:u.status};}
+function safeUser(u){return {id:u.id,name:u.name,email:u.email,role:u.role,status:u.status,mustChangePassword:bool(u.mustChangePassword)};}
 function requireUser(u){if(!u)fail('Iniciá sesión para continuar.');return u;}
 function requireStaff(u){requireUser(u);if(!NC.staff.includes(u.role))fail('Acceso restringido al equipo editorial.');return u;}
 function requireAdmin(u){requireUser(u);if(!NC.admins.includes(u.role))fail('Se requiere un administrador.');return u;}
@@ -107,6 +107,8 @@ function doPost(e){
 }
 function route(p,u){
   const a=p.action;
+  if(a==='changePassword')return lockRun(()=>changePassword(p,requireUser(u)));
+  if(u&&bool(u.mustChangePassword)&&!['login','me'].includes(a))fail('Tenés que cambiar tu contraseña inicial antes de continuar.');
   if(a==='publicRadio'||a==='publicRadioBlock'||(typeof a==='string'&&a.startsWith('radio')))return ncRadioDispatch(p,u);
   if(a==='ping')return {online:true,at:iso()};
   if(a==='publicIndex')return publicNewsIndex();
@@ -185,6 +187,16 @@ function login(p){
   const u=rows('Users').find(x=>lower(x.email)===email&&x.status==='active');
   if(!u||hashPassword(password,String(u.salt))!==u.hash)fail('Correo o contraseña incorrectos.');
   return {token:issueToken(u),user:safeUser(u)};
+}
+function changePassword(p,u){
+  const fresh=rows('Users').find(x=>x.id===u.id&&x.status==='active');
+  if(!fresh||Number(fresh.sessionVer||1)!==Number(u.sessionVer||1))fail('Sesión vencida. Volvé a ingresar.');
+  const password=String(p.newPassword||'');
+  if(password.length<10||password.length>100)fail('La nueva contraseña debe tener entre 10 y 100 caracteres.');
+  if(hashPassword(password,String(fresh.salt))===fresh.hash)fail('Elegí una contraseña diferente de la actual.');
+  const salt=randomSecret(),x={...fresh,salt,hash:hashPassword(password,salt),mustChangePassword:false,sessionVer:Number(fresh.sessionVer||1)+1};
+  put('Users',x);logAudit(u,'password_change','user',x.id);
+  return {token:issueToken(x),user:safeUser(x)};
 }
 function dashboard(u){const rs=name=>rows(name);return {articles:rs('Articles').length,published:rs('Articles').filter(x=>x.status==='published').length,imported:rs('Articles').filter(x=>x.origin==='rss').length,users:rs('Users').length,pendingCommunity:rs('Community').filter(x=>x.status==='pending'&&withinCommunityWindow(x.createdAt)).length,pendingClassifieds:rs('Classifieds').filter(x=>x.status==='pending').length,feeds:rs('Feeds'),lastDeploy:prop('CNPLUS_LAST_DISPATCH'),role:u.role};}
 function checkUrl(s){const v=clip(s,1000);return /^https:\/\//i.test(v)?v:'';}
@@ -304,13 +316,13 @@ function editorAction(p,u){
     const old=d.id?rows('Users').find(x=>x.id===d.id):null;
     if(old&&old.id===u.id&&d.role&&d.role!=='admin1')fail('No podés quitarte tu propio rol.');
     const email=lower(d.email),role=['admin1','admin2','journalist','reader'].includes(d.role)?d.role:'journalist';
-    if(!/^\S+@\S+\.\S+$/.test(email))fail('Correo inválido.');
-    if(rows('Users').some(x=>x.email===email&&x.id!==old?.id))fail('Correo registrado.');
+    if(!/^\S+@\S+\.\S+$/.test(email)&&!(role==='journalist'&&/^[a-z0-9][a-z0-9._-]{2,49}$/.test(email)))fail('Ingresá un correo válido o un nombre de usuario para el periodista.');
+    if(rows('Users').some(x=>lower(x.email)===email&&x.id!==old?.id))fail('Usuario o correo registrado.');
     const password=String(d.password||'');
     if(!old&&password.length<10)fail('El nuevo usuario necesita una contraseña de al menos 10 caracteres.');
-    if(password&&password.length<10)fail('La contraseña debe tener 10 caracteres o más.');
+    if(password&&(password.length<10||password.length>100))fail('La contraseña debe tener entre 10 y 100 caracteres.');
     const salt=password?randomSecret():old?.salt;
-    const x={id:old?.id||uid(),email,name:clip(d.name,100),role,hash:password?hashPassword(password,salt):old?.hash,salt,status:d.status==='suspended'?'suspended':'active',createdAt:old?.createdAt||iso(),sessionVer:Number(old?.sessionVer||1)+1};
+    const x={id:old?.id||uid(),email,name:clip(d.name,100),role,hash:password?hashPassword(password,salt):old?.hash,salt,status:d.status==='suspended'?'suspended':'active',createdAt:old?.createdAt||iso(),sessionVer:Number(old?.sessionVer||1)+1,mustChangePassword:password?role==='journalist':bool(old?.mustChangePassword)};
     if(!x.name)fail('Nombre requerido.');put('Users',x);logAudit(u,'user_save','user',x.id,role);return safeUser(x);
   }
   if(a==='moderate'){
@@ -599,6 +611,28 @@ function migrarComunicaNeaPlus(){
    }});
  });
  Logger.log('Columnas añadidas: '+JSON.stringify(changed));return changed;
+}
+/** Ejecutar desde el editor de Apps Script como propietario, no desde la API.
+ * La contraseña inicial se lee de una propiedad privada y se elimina al terminar.
+ * Las cuentas existentes no se sobrescriben ni se restablecen.
+ */
+function crearPeriodistasComunicaNeaPlus(){
+  const password=prop('CNPLUS_TEMP_JOURNALIST_PASSWORD');
+  if(password.length<10||password.length>100)fail('Configurá CNPLUS_TEMP_JOURNALIST_PASSWORD con la contraseña inicial (10 a 100 caracteres).');
+  return lockRun(()=>{
+    migrarComunicaNeaPlus();delete _rowCache.Users;
+    const people=[{email:'marce',name:'Marce'},{email:'rene',name:'René'}];
+    const existing=rows('Users');
+    for(const person of people){const old=existing.find(x=>lower(x.email)===person.email);if(old&&old.role!=='journalist')fail('El usuario '+person.email+' ya pertenece a otro rol.');}
+    const result=[];
+    for(const person of people){
+      if(existing.some(x=>lower(x.email)===person.email)){result.push({usuario:person.email,estado:'Ya existe; conservado'});continue;}
+      const salt=randomSecret(),u={...person,id:uid(),role:'journalist',hash:hashPassword(password,salt),salt,status:'active',createdAt:iso(),sessionVer:1,mustChangePassword:true};
+      put('Users',u);logAudit(null,'user_save','user',u.id,'journalist');result.push({usuario:person.email,estado:'Creado; cambio obligatorio'});
+    }
+    SP().deleteProperty('CNPLUS_TEMP_JOURNALIST_PASSWORD');
+    Logger.log(JSON.stringify(result));return result;
+  });
 }
 function instalarComunicaNeaPlus(){
   const email=lower(prop('CNPLUS_ADMIN_EMAIL')),pass=prop('CNPLUS_ADMIN_PASSWORD');
