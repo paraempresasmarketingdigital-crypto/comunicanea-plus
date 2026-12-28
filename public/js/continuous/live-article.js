@@ -4,7 +4,8 @@ import {readFrame,frameStyle} from '../photo-frame.mjs';
 import {safeUrl} from '../markdown.mjs';
 import {mediaUrl} from '../media-url.mjs';
 import {api,escaped,user,notify as baseNotify,humanDate} from '../api.js?v=nc8';
-import {richHtml} from '../richtext.mjs';
+import {readingTools,related} from '../reading.mjs';
+import {articleBodyHtml,articleSubtitle} from '../richtext.mjs';
 export async function init(root,url,breaking,articleIdFromHtml){
 const $=s=>root.querySelector(s)||(breaking?.matches(s)?breaking:breaking?.querySelector(s))||null;
 const notify=(where,text,error=false)=>{const el=typeof where==='string'?$(where):where;if(el)baseNotify(el,text,error);};
@@ -20,9 +21,13 @@ function cachedArticle(){
  }catch{}return null;
 }
 function showArticle(a){
- if(root.isConnected)document.title=a.title+' | COMUNICANEA+';
+ const subtitle=articleSubtitle(a);
+ if(root.isConnected){
+  document.title=a.title+' | COMUNICANEA+';
+  document.querySelector('meta[name="description"]')?.setAttribute('content',subtitle||a.title);
+ }
  const source=a.sourceName&&safeUrl(a.sourceUrl)&&a.showSource!==false&&a.showSource!=='false'?`<a href="${escaped(a.sourceUrl)}" target="_blank" rel="noopener noreferrer nofollow">Fuente: ${escaped(a.sourceName)}</a>`:'';
- $('#live-article').innerHTML=`<div class="eyebrow">${escaped(a.category||'Actualidad')}</div><h1 class="article-title">${escaped(a.title)}</h1>${a.subtitle?`<p class="article-subtitle">${escaped(a.subtitle)}</p>`:''}<div class="byline">${a.columnistId?`<a href="/?seccion=Columnistas&autor=${encodeURIComponent(a.columnistId)}">${escaped(a.authorName||'Columnista')}</a>`:escaped(a.authorName||'Redacción COMUNICANEA+')} · ${escaped(humanDate(a.publishedAt))}</div>${a.image?`<figure class="article-hero"><img style="${frameStyle(readFrame(a.image))}" src="${escaped(mediaUrl(a.image)||'/images/placeholder.svg')}" alt="${escaped(a.imageAlt||a.title)}">${source?`<figcaption class="source">${source}</figcaption>`:''}</figure>`:source?`<div class="source">${source}</div>`:''}<div class="article-body">${richHtml(a.body||'',mediaUrl)}</div>${videoMarkup(a.videoUrl)}`;
+ $('#live-article').innerHTML=`<div class="eyebrow">${escaped(a.category||'Actualidad')}</div><h1 class="article-title">${escaped(a.title)}</h1>${subtitle?`<p class="article-subtitle">${escaped(subtitle)}</p>`:''}<div class="byline">${a.columnistId?`<a href="/?seccion=Columnistas&autor=${encodeURIComponent(a.columnistId)}">${escaped(a.authorName||'Columnista')}</a>`:escaped(a.authorName||'Redacción COMUNICANEA+')} · ${escaped(humanDate(a.publishedAt))}</div>${readingTools(a,url.origin+url.pathname+url.search)}${a.image?`<figure class="article-hero"><img style="${frameStyle(readFrame(a.image))}" src="${escaped(mediaUrl(a.image)||'/images/placeholder.svg')}" alt="${escaped(a.imageAlt||a.title)}">${source?`<figcaption class="source">${source}</figcaption>`:''}</figure>`:source?`<div class="source">${source}</div>`:''}<div class="article-body">${articleBodyHtml(a,mediaUrl)}</div>${videoMarkup(a.videoUrl)}`;
  if(a.columnistId){const slot=document.createElement('div');slot.dataset.authorBox='1';$('#live-article').append(slot);void (async()=>{for(const url of ['/api/news','/data/list.json']){try{const r=await fetch(url,{signal:AbortSignal.timeout(8000)});if(!r.ok)continue;const d=await r.json();const p=(d.data?.columnists||d.columnists||[]).find(x=>x.id===a.columnistId);if(p){if(slot.isConnected)slot.innerHTML=authorBox(p,mediaUrl);return;}}catch{}}})();}
  const staff=user();if(staff&&['admin1','admin2','journalist'].includes(staff.role)){const aLink=document.createElement('a');aLink.className='editor-article-link';aLink.href='/admin/#articles?edit='+encodeURIComponent(a.id);aLink.textContent='Editar esta noticia';$('#live-article').prepend(aLink);}
 }
@@ -35,7 +40,7 @@ async function loadRelated(a){
  let list;try{list=JSON.parse(sessionStorage.getItem('nc_related_shortcache')||'null');}catch{}
  if(!Array.isArray(list)||!list.length||list.some(x=>typeof x.compiled!=='boolean')){try{const r=await fetch('/data/list.json');const d=await r.json();if(r.ok&&Array.isArray(d.articles)){const published=new Set(d.articles.map(x=>x.slug));list=Array.isArray(list)&&list.length?list.map(x=>({...x,compiled:published.has(x.slug)})):d.articles.map(x=>({...x,compiled:true}));}}catch{}}
  if(!Array.isArray(list)||!list.length){try{const r=await fetch('/api/news');const d=await r.json();list=d.ok?d.data.articles:[];}catch{list=[];}}
- $('#more-news').innerHTML=list.filter(x=>x.id!==a.id).slice(0,6).map(x=>`<a class="aside-link" href="${link(x)}"><span class="asidetag">${escaped(x.category)}</span>${escaped(x.title)}</a>`).join('');
+ $('#more-news').innerHTML=related(list,a).map(x=>`<a class="aside-link" href="${link(x)}"><span class="asidetag">${escaped(x.category)}</span>${escaped(x.title)}</a>`).join('');
 }
 async function main(){
  if(!/^[a-z0-9-]{3,120}$/.test(slug))throw Error('Dirección de noticia inválida.');
@@ -43,7 +48,7 @@ async function main(){
  if(early){showArticle(early);void loadComments(early);void loadRelated(early);}
  try{
    const fresh=await load();
-   if(!early||fresh.updatedAt!==early.updatedAt||fresh.body!==early.body||fresh.image!==early.image)showArticle(fresh);
+   if(!early||fresh.title!==early.title||fresh.subtitle!==early.subtitle||fresh.updatedAt!==early.updatedAt||fresh.body!==early.body||fresh.image!==early.image)showArticle(fresh);
    if(!early){void loadComments(fresh);void loadRelated(fresh);}
  }catch(e){if(early)console.warn('No se pudo actualizar la noticia desde la red:',e);else throw e;}
 }

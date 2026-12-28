@@ -1,0 +1,28 @@
+.nc-editorial-v12 main :is(.article-title,.article-subtitle,.article-body,.news-card h3,.lead-card h2,.nc-latest-item h3){overflow-wrap:anywhere}
+.nc-editorial-v12 main :is(.article-title,.lead-card h2,.news-card h3){text-wrap:balance}
+.nc-editorial-v12 main :is(.news-card,.nc-latest-item,.lead-card):hover h3,
+.nc-editorial-v12 main .lead-card:hover h2{ text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.15em }
+.nc-editorial-v12 main :focus-visible{outline:3px solid #0875a7;outline-offset:3px}
+.nc-editorial-v12 main .compact-search input{font-size:16px;min-height:44px}
+#news-count{font-size:14px;color:#405e70;margin-left:auto}
+#cn-more:not([hidden]){display:block;background:#0e5e8c;color:white;border:0;border-radius:6px;min-height:48px;font-family:inherit;font-size:16px;font-weight:700;padding:12px 22px;margin:24px auto}
+#cn-more:hover{background:#073e61}
+.nc-editorial-v12 main :is(.section-head,#policiales-grid,#cn-more)[hidden]{display:none!important}
+.nc-editorial-v12 .article-layout article{min-width:0}
+.nc-editorial-v12 .article-layout .article-body{font-size:var(--cn-text,19px);line-height:1.7;max-width:70ch}
+.nc-editorial-v12 .article-layout .article-body p{text-align:start;hyphens:manual;text-wrap:pretty}
+.nc-editorial-v12 .article-layout .article-body h2{font-size:1.4em}
+.nc-editorial-v12 .article-layout .byline{font-size:15px;line-height:1.5;margin-bottom:0}
+.cn-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 20px;padding:8px 0 12px;border-bottom:1px solid #d3e3ea}
+.cn-tools :is(button,a){display:inline-flex;justify-content:center;align-items:center;color:#09547b;background:#eff8fc;border:1px solid #bfdde9;border-radius:6px;min-width:44px;min-height:44px;padding:0 12px;font:700 15px/1.2 Montserrat,sans-serif;cursor:pointer;text-decoration:none}
+.cn-tools a{margin-right:auto;background:#09674f;color:white;border-color:#09674f}
+.cn-tools span:not(:empty){flex-basis:100%;font-size:14px;color:#09547b}
+@media(max-width:600px){
+ .cn-tools{gap:5px}
+ .cn-tools :is(button,a){font-size:14px;padding-inline:7px}
+ .nc-editorial-v12 .article-layout .article-title{font-size:clamp(29px,8vw,38px);line-height:1.13}
+ .nc-editorial-v12 main .news-card h3{font-size:21px;line-height:1.23}
+ .nc-editorial-v12 main .news-card-copy p{font-size:16px;line-height:1.45}
+ .nc-editorial-v12 main .section-head{gap:8px}
+}
+.nc-editorial-v12 #news-grid .news-card{scroll-margin-top:96px}

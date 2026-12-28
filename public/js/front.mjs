@@ -1,8 +1,8 @@
 import {readFrame,frameStyle} from './photo-frame.mjs';
-import {esc,short,dateAR} from './markdown.mjs';
-import {richPlain} from './richtext.mjs';
+import {esc,dateAR} from './markdown.mjs';
+import {articleExcerpt} from './richtext.mjs';
 export function newsCard(a,link,src,{summary=true}={}){
- return `<a class="news-card" href="${esc(link(a))}">${a.image?`<img loading="lazy" style="${frameStyle(readFrame(a.image))}" src="${esc(src(a.image))}" alt="${esc(a.imageAlt||'')}">`:''}<div class="news-card-copy"><span class="eyebrow">${esc(a.category||'Actualidad')}</span><h3>${esc(a.title)}</h3>${summary?`<p>${esc(short(richPlain(a.subtitle||a.body),110))}</p>`:''}<small>${esc(dateAR(a.publishedAt))}</small></div></a>`;
+ return `<a class="news-card" href="${esc(link(a))}">${a.image?`<img loading="lazy" decoding="async" style="${frameStyle(readFrame(a.image))}" src="${esc(src(a.image))}" alt="${esc(a.imageAlt||'')}">`:''}<div class="news-card-copy"><span class="eyebrow">${esc(a.category||'Actualidad')}</span><h3>${esc(a.title)}</h3>${summary?`<p>${esc(articleExcerpt(a,110))}</p>`:''}<small>${a.columnistId&&a.authorName?esc(a.authorName)+' · ':''}${esc(dateAR(a.publishedAt))}</small></div></a>`;
 }
 // La edición inicial incluyó una noticia destacada de demostración.
  // No se considera una decisión editorial hasta que se vuelva a guardar manualmente.
@@ -16,13 +16,13 @@ export function newsCard(a,link,src,{summary=true}={}){
  const ordered=[...items].sort((a,b)=>time(b.publishedAt)-time(a.publishedAt));
  const lead=ordered.filter(isManualFeatured).sort((a,b)=>time(b.updatedAt)-time(a.updatedAt))[0]||ordered[0];
  if(!lead)return {lead:null,latest:[],secondary:[],remaining:[]};
- const rest=ordered.filter(a=>a.id!==lead.id),latest=rest.slice(0,5),secondary=rest.slice(5,7),remaining=rest.slice(7);
+ const rest=ordered.filter(a=>a.id!==lead.id),secondary=rest.slice(0,2),latest=rest.slice(2,7),remaining=rest.slice(7);
  return {lead,latest,secondary,remaining};
 }
 export function frontMarkup(items,link,src){
  const {lead:a,latest,secondary}=frontSelection(items);if(!a)return '';
  const image=src(a.image)||'/images/placeholder.svg';
- return `<div class="nc-front-leads"><div class="nc-lead-column"><a class="lead-card" href="${esc(link(a))}"><img loading="eager" fetchpriority="high" style="${frameStyle(readFrame(a.image))}" src="${esc(image)}" alt="${esc(a.imageAlt||'')}"><div class="lead-copy"><span class="eyebrow">${esc(a.category||'Actualidad')}</span><h2>${esc(a.title)}</h2><p>${esc(short(a.subtitle||'',260))}</p></div></a>${secondary.length?`<div class="nc-lead-secondary">${secondary.map(a=>newsCard(a,link,src,{summary:false})).join('')}</div>`:''}</div>${latest.length?`<section class="nc-latest"><h2>Más noticias</h2>${latest.map(a=>`<a class="nc-latest-item" href="${esc(link(a))}"><img loading="lazy" style="${frameStyle(readFrame(a.image))}" src="${esc(src(a.image)||'/images/placeholder.svg')}" alt="${esc(a.imageAlt||'')}"><div><span class="eyebrow">${esc(a.category||'Actualidad')}</span><h3>${esc(a.title)}</h3><small>${esc(dateAR(a.publishedAt))}</small></div></a>`).join('')}<a class="nc-more-link" href="#news-grid">Ver más noticias →</a></section>`:''}</div>`;
+ return `<div class="nc-front-leads"><div class="nc-lead-column"><a class="lead-card" href="${esc(link(a))}"><img loading="eager" fetchpriority="high" style="${frameStyle(readFrame(a.image))}" src="${esc(image)}" alt="${esc(a.imageAlt||'')}"><div class="lead-copy"><span class="eyebrow">${esc(a.category||'Actualidad')}</span><h2>${esc(a.title)}</h2><p>${esc(articleExcerpt(a,260))}</p></div></a>${secondary.length?`<div class="nc-lead-secondary">${secondary.map(a=>newsCard(a,link,src,{summary:false})).join('')}</div>`:''}</div>${latest.length?`<section class="nc-latest"><h2>Últimas noticias</h2>${latest.map(a=>`<a class="nc-latest-item" href="${esc(link(a))}"><img loading="lazy" decoding="async" style="${frameStyle(readFrame(a.image))}" src="${esc(src(a.image)||'/images/placeholder.svg')}" alt="${esc(a.imageAlt||'')}"><div><span class="eyebrow">${esc(a.category||'Actualidad')}</span><h3>${esc(a.title)}</h3><small>${a.columnistId&&a.authorName?esc(a.authorName)+' · ':''}${esc(dateAR(a.publishedAt))}</small></div></a>`).join('')}<a class="nc-more-link" href="#news-grid">Ver más noticias →</a></section>`:''}</div>`;
 }
 
 // Un único renderizador para el HTML compilado y las actualizaciones en el navegador.
@@ -50,11 +50,24 @@ export function navMarkup(categories){
 export function bannerMarkup(b,src,wide=false){if(!b)return wide?`<div class="ad-banner"><strong>Tu marca puede estar aquí</strong><span>PUBLICIDAD · Anunciá en COMUNICANEA+</span><a href="/publicidad.html">Consultar espacios</a></div>`:`<div class="ad-slot"><span>PUBLICIDAD</span><b>Tu marca puede estar aquí</b><small>Anunciá en COMUNICANEA+</small><a href="/publicidad.html">Consultar espacios</a></div>`;
  const url=/^https:\/\//i.test(b.url||'')?b.url:'/publicidad.html';return `<div class="ad-card"><span>PUBLICIDAD</span><a href="${esc(url)}" target="_blank" rel="noopener sponsored noreferrer">${b.image?`<img src="${esc(src(b.image))}" alt="${esc(b.title)}">`:`<strong>${esc(b.title)}</strong>`}</a></div>`;
 }
-export function frontParts(articles,banners,link,src,section='',term=''){
- const filtered=articles.filter(a=>(section||term||!a.columnistId||isManualFeatured(a))&&(!section||String(a.category).toLocaleLowerCase('es-AR')===section.toLocaleLowerCase('es-AR'))&&(!term||[a.title,a.subtitle,a.category,a.authorName].join(' ').toLocaleLowerCase('es-AR').includes(term)));
- const card=a=>newsCard(a,link,src),listed=(section||term?filtered:frontSelection(filtered).remaining).slice(0,60);
+const fold=value=>String(value||'').toLocaleLowerCase('es-AR').normalize('NFD').replace(/[\u0300-\u0308]/g,c=>c==='\u0303'?c:'').trim();
+export function frontParts(articles,banners,link,src,section='',term='',limit=24){
+ const words=fold(term).split(/\s+/).filter(Boolean);
+ const filtered=articles.filter(a=>{
+   if(!section&&!term&&a.columnistId&&!isManualFeatured(a))return false;
+   if(section&&fold(a.category)!==fold(section))return false;
+   if(!words.length)return true;
+   const text=fold([a.title,a.subtitle,a.category,a.authorName,a.sourceName].join(' '));
+   return words.every(word=>text.includes(word));
+ });
+ const card=a=>newsCard(a,link,src);
+ const selection=section||term?null:frontSelection(filtered);
+ const pool=selection?.remaining||filtered;
+ const listed=pool.slice(0,limit);
+ const used=new Set([selection?.lead,...(selection?.secondary||[]),...(selection?.latest||[]),...listed].filter(Boolean).map(a=>a.id));
+ const police=section||term?'':articles.filter(a=>fold(a.category)==='policiales'&&!used.has(a.id)).slice(0,4).map(card).join('');
  const active=placement=>(banners||[]).filter(x=>x.placement===placement&&/^https:\/\//i.test(x.image||'')).at(-1);
- return {count:filtered.length,lead:section||term?'':frontMarkup(filtered,link,src),grid:listed.length?listed.map(card).join(''):(filtered.length?'':'<div class="empty"><h2>No hay noticias disponibles</h2><p>Podés consultar otras secciones o volver más tarde.</p></div>'),police:articles.filter(a=>String(a.category).toLowerCase()==='policiales').slice(0,4).map(card).join('')||'<p class="muted">Todavía no hay publicaciones en esta sección.</p>',top:active('cabecera')?bannerMarkup(active('cabecera'),src,true):'',inline:bannerMarkup(active('entre-noticias'),src,true),side:bannerMarkup(active('lateral'),src)};
+ return {count:filtered.length,more:pool.length-listed.length,lead:section||term?'':frontMarkup(filtered,link,src),grid:listed.length?listed.map(card).join(''):(filtered.length?'':'<div class="empty"><h2>No encontramos noticias</h2><p>Probá con otras palabras o <a href="/">volvé a la portada</a>.</p></div>'),police,top:active('cabecera')?bannerMarkup(active('cabecera'),src,true):'',inline:bannerMarkup(active('entre-noticias'),src,true),side:bannerMarkup(active('lateral'),src)};
 }
 
 export const radioPlaceholder=`<div class="nc-header-media" data-radio-placeholder><section class="cn-header-tv"><div class="cn-header-tv-label"><strong>COMUNICANEA+ TV</strong></div></section></div>`;
