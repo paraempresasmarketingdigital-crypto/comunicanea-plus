@@ -5,7 +5,7 @@ import {safeUrl} from '../markdown.mjs';
 import {mediaUrl} from '../media-url.mjs';
 import {api,escaped,user,notify as baseNotify,humanDate} from '../api.js?v=nc8';
 import {readingTools,related} from '../reading.mjs';
-import {articleBodyHtml,articleSubtitle} from '../richtext.mjs?v=cnplus-portal19';
+import {articleBodyHtml,articleDeck,articleSubtitle,cleanNewsItem} from '../richtext.mjs?v=rss20';
 export async function init(root,url,breaking,articleIdFromHtml){
 const $=s=>root.querySelector(s)||(breaking?.matches(s)?breaking:breaking?.querySelector(s))||null;
 const notify=(where,text,error=false)=>{const el=typeof where==='string'?$(where):where;if(el)baseNotify(el,text,error);};
@@ -21,10 +21,11 @@ function cachedArticle(){
  }catch{}return null;
 }
 function showArticle(a){
- const subtitle=articleSubtitle(a);
+ a=cleanNewsItem(a);
+ const subtitle=articleDeck(a);
  if(root.isConnected){
   document.title=a.title+' | COMUNICANEA+';
-  document.querySelector('meta[name="description"]')?.setAttribute('content',subtitle||a.title);
+  document.querySelector('meta[name="description"]')?.setAttribute('content',articleSubtitle(a)||a.title);
  }
  const source=a.sourceName&&safeUrl(a.sourceUrl)&&a.showSource!==false&&a.showSource!=='false'?`<a href="${escaped(a.sourceUrl)}" target="_blank" rel="noopener noreferrer nofollow">Fuente: ${escaped(a.sourceName)}</a>`:'';
  $('#live-article').innerHTML=`<div class="eyebrow">${escaped(a.category||'Actualidad')}</div><h1 class="article-title">${escaped(a.title)}</h1>${subtitle?`<p class="article-subtitle">${escaped(subtitle)}</p>`:''}<div class="byline">${a.columnistId?`<a href="/?seccion=Columnistas&autor=${encodeURIComponent(a.columnistId)}">${escaped(a.authorName||'Columnista')}</a>`:escaped(a.authorName||'Redacción COMUNICANEA+')} · ${escaped(humanDate(a.publishedAt))}</div>${readingTools(a,url.origin+url.pathname+url.search)}${a.image?`<figure class="article-hero"><img style="${frameStyle(readFrame(a.image))}" src="${escaped(mediaUrl(a.image)||'/images/placeholder.svg')}" alt="${escaped(a.imageAlt||a.title)}">${source?`<figcaption class="source">${source}</figcaption>`:''}</figure>`:source?`<div class="source">${source}</div>`:''}<div class="article-body">${articleBodyHtml(a,mediaUrl)}</div>${videoMarkup(a.videoUrl)}`;

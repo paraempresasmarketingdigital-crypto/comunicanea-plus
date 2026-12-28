@@ -7,14 +7,14 @@ import {esc,short,safeUrl,dateAR} from '../public/js/markdown.mjs';
 import {frontSelection,frontMarkup,newsCard,frontParts,headerShell,markupKey} from '../public/js/front.mjs';
 import {mediaUrl} from '../public/js/media-url.mjs';
 import {readingTools} from '../public/js/reading.mjs';
-import {articleSubtitle,articleExcerpt,articleBodyHtml,richPlain} from '../public/js/richtext.mjs?v=cnplus-portal19';
+import {cleanNewsItem,articleDeck,articleSubtitle,articleExcerpt,articleBodyHtml,richPlain} from '../public/js/richtext.mjs?v=rss20';
 const root=path.resolve(import.meta.dirname,'..');
 const out=path.join(root,'public');
 const input=path.join(out,'data/site.json');
 const raw=JSON.parse(fs.readFileSync(input,'utf8'));
 const S=raw.settings||{};
 const all=Array.isArray(raw.articles)?raw.articles:[];
-const valid=all.filter(a=>a.status==='published'&&a.id&&/^[a-z0-9-]{1,120}$/.test(a.slug||'')&&a.title&&(!a.expiresAt||[true,'true'].includes(a.permanent)||Date.parse(a.expiresAt)>Date.now()));
+const valid=all.map(cleanNewsItem).filter(a=>a.status==='published'&&a.id&&/^[a-z0-9-]{1,120}$/.test(a.slug||'')&&a.title&&(!a.expiresAt||[true,'true'].includes(a.permanent)||Date.parse(a.expiresAt)>Date.now()));
 const pagesBase=()=>{try{const u=new URL(process.env.CF_PAGES_URL);if(u.hostname.endsWith('.pages.dev'))return 'https://'+u.hostname.split('.').slice(-3).join('.');}catch{}return 'https://comunicanea-plus.pages.dev';};
 const base=(process.env.SITE_URL||(process.env.CF_PAGES?pagesBase():S.siteUrl)||'https://comunicanea-plus.pages.dev').replace(/\/$/,'');
 const socialImage=base+'/images/og-comunicanea-plus-v2.png';
@@ -24,7 +24,7 @@ const src=u=>mediaUrl(u,'https://comunicanea-plus.pages.dev',{relative:true})||'
 const org={"@context":"https://schema.org","@type":"NewsMediaOrganization","name":S.siteName||'COMUNICANEA+',"url":base||undefined,"logo":socialImage};
 function meta(s){return esc(s||'');}
 function articleHtml(a){
-  const subtitle=articleSubtitle(a);
+  const subtitle=articleDeck(a);
   const title=`${a.title} | COMUNICANEA+`,description=a.origin==='rss'||String(a.id).startsWith('cnp-seed-')?articleExcerpt(a,190):short(richPlain(a.seoDescription||subtitle||a.body),190),canonical=base+articleUrl(a);
   const body=articleBodyHtml(a,src),source=a.sourceName&&safeUrl(a.sourceUrl)&&a.showSource!==false&&a.showSource!=='false'?`<div class="source"><a href="${meta(safeUrl(a.sourceUrl))}" target="_blank" rel="noopener noreferrer nofollow">Fuente: ${meta(a.sourceName)}</a></div>`:'';
   const hero=a.image?`<figure class="article-hero"><img fetchpriority="high" style="${frameStyle(readFrame(a.image))}" src="${meta(src(a.image))}" alt="${meta(a.imageAlt||a.title)}"><figcaption>${source}</figcaption></figure>`:(source||'');

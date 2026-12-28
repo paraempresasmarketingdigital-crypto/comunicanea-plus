@@ -1,3 +1,4 @@
+import {cleanNewsItem} from '../richtext.mjs?v=rss20';
 import {columnistsMarkup} from '../columnists.mjs?v=nc11';
 import {frontParts,markupKey} from '../front.mjs?v=cnplus-portal19';
 import {mediaUrl} from '../media-url.mjs';
@@ -44,7 +45,7 @@ if(more)more.onclick=()=>{
 };
 function render(data){
  if(!active||!data||(data===lastData)||date(data.updatedAt)<date(lastData?.updatedAt))return;lastData=data;
- articles=(data.articles||[]).filter(a=>a.status==='published'&&(!a.expiresAt||a.permanent===true||a.permanent==='true'||Date.parse(a.expiresAt)>Date.now())).sort((a,b)=>date(b.publishedAt)-date(a.publishedAt));
+ articles=(data.articles||[]).map(cleanNewsItem).filter(a=>a.status==='published'&&(!a.expiresAt||a.permanent===true||a.permanent==='true'||Date.parse(a.expiresAt)>Date.now())).sort((a,b)=>date(b.publishedAt)-date(a.publishedAt));
  const s=data.settings||{},parts=frontParts(articles,data.banners,link,src,section,term,limit);
  if(more){more.hidden=!parts.more||section==='Columnistas';more.textContent='Mostrar más noticias ('+parts.more+')';}
  setText('#news-count',section==='Columnistas'?'':parts.count+(parts.count===1?' publicación':' publicaciones'));

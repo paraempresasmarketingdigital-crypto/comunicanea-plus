@@ -79,7 +79,7 @@ function rssBlocks(value){
  for(const raw of blocks){
   const block=raw.trim();
   if(/^#{1,6}\s+Temas en esta nota\s*$/i.test(block))break;
-  if(/^(?:[-*]\s*)?Imagen\s*$/i.test(block))continue;
+  if(/^(?:[-*]\s*)?(?:Imagen|Publicidad|Espacio publicitario)\s*$/i.test(rssPlain(block)))continue;
   if(block)result.push(block);
  }
  return result;
@@ -95,6 +95,8 @@ function completeSentence(s){return /[.!?…][»”"')\]]*$/.test(s.trim());}
 function wordExcerpt(value,max){
  const s=String(value||'').trim();
  if(s.length<=max)return s;
+ const end=s.slice(0,max+1).match(/^[\s\S]*[.!?…](?=\s)/);
+ if(end&&end[0].length>=max*.5)return end[0];
  const at=s.lastIndexOf(' ',max-1);
  return (at>0?s.slice(0,at):s.slice(0,max-1)).trimEnd()+'…';
 }
@@ -103,9 +105,10 @@ export function articleSubtitle(article){
   const text=String(article?.subtitle||'').trim();
   return article?.id?.startsWith('cnp-seed-')&&text&&!completeSentence(text)?text+'…':text;
  }
- const hasBody=Boolean(article.body)&&!String(article.body).startsWith(RICH_PREFIX);
+ if(String(article.body||'').startsWith(RICH_PREFIX))return String(article.subtitle||'');
+ const hasBody=Boolean(article.body);
  const paragraphs=rssBlocks(hasBody?article.body:article.subtitle);
- const candidates=paragraphs.filter(p=>!/^#{1,6}\s/.test(p)&&!/^([IVXLCDM]+|\d+)[.)]?$/i.test(rssPlain(p)));
+ const candidates=paragraphs.filter(p=>rssPlain(p)!==article.title&&!/^#{1,6}\s/.test(p)&&!/^([IVXLCDM]+|\d+)[.)]?$/i.test(rssPlain(p)));
  const first=candidates.find(p=>rssPlain(p).length>=45)||candidates[0];
  const text=rssPlain(first||article.subtitle||'');
  if(/^([IVXLCDM]+|\d+)[.)]?$/i.test(text))return '';
@@ -114,29 +117,60 @@ export function articleSubtitle(article){
  if(complete.length){
   let result=complete[0];
   for(let i=1;i<complete.length&&result.length+1+complete[i].length<=320;i++)result+=' '+complete[i];
-  return result.length<=700?result:wordExcerpt(result,700);
+  return wordExcerpt(result,320);
  }
  // Sin cuerpo completo, una bajada antigua puede terminar a mitad de palabra.
- return hasBody?wordExcerpt(text,320):wordExcerpt(text.replace(/\s+\S*$/,''),320).replace(/[.…]+$/,'')+'…';
+ if(hasBody||text.length<150)return wordExcerpt(text,320);
+ return wordExcerpt(text.replace(/\s+\S*$/,''),320).replace(/[.…]+$/,'')+'…';
 }
 export function articleExcerpt(article,max=165){
  return wordExcerpt(article?.origin==='rss'?articleSubtitle(article):richPlain(articleSubtitle(article)||article?.body),max);
+}
+// En la nota se omite la bajada si solo adelanta media frase o duplicaría el cuerpo.
+export function articleDeck(article){
+ const lead=articleSubtitle(article);
+ if(article.origin!=='rss'||!article.body||String(article.body).startsWith(RICH_PREFIX))return lead;
+ if(!lead||lead.endsWith('…'))return '';
+ const blocks=rssBlocks(restoreArticleParagraphs(article));
+ const block=blocks.find(p=>rssPlain(p).startsWith(lead));
+ if(!block)return '';
+ if(block.startsWith(lead+' '))return lead;
+ if(rssPlain(block)!==lead||/\]\(|^[-*>] |^#{1,6}\s/.test(block))return '';
+ return blocks.some(p=>p!==block&&!/^Fuente original:/i.test(rssPlain(p)))?lead:'';
+}
+export function cleanNewsItem(a){
+ if(a?.origin!=='rss')return a;
+ return {...a,title:rssPlain(a.title)||a.title};
 }
 export function articleBodyHtml(article,mapImage=x=>x){
  const body=restoreArticleParagraphs(article);
  if(article?.origin!=='rss'||body.startsWith(RICH_PREFIX))return richHtml(body,mapImage);
  let blocks=rssBlocks(body);
  // El límite histórico de 14.000 caracteres cortaba incluso palabras.
+ const capped=blocks.at(-1)==='Continuá leyendo en la fuente original.';
+ if(capped)blocks.pop();
  const clipped=String(article.body||'').length===14000;
  if(clipped&&blocks.length>0&&!completeSentence(rssPlain(blocks.at(-1)))){
   const last=blocks.at(-1),complete=sentences(last).filter(s=>completeSentence(rssPlain(s)));
   if(complete.length)blocks[blocks.length-1]=complete.join(' ');
   else blocks.pop();
  }
+ // Omitir solo el texto efectivamente visible en la bajada, nunca el resto.
+ const lead=articleDeck(article);
+ const first=blocks.findIndex(p=>rssPlain(p)===lead);
+ if(first>=0&&lead&&!/^#{1,6}\s/.test(blocks[first])&&!/\]\(|^[-*>] /.test(blocks[first])){
+  blocks.splice(first,1);
+ }else if(lead&&completeSentence(lead)&&!lead.endsWith('…')){
+  const at=blocks.findIndex(p=>p.startsWith(lead+' '));
+  if(at>=0)blocks[at]=blocks[at].slice(lead.length).trimStart();
+ }
+ if(article.sourceName&&/^https:\/\//i.test(article.sourceUrl||'')&&![false,'false'].includes(article.showSource)){
+  blocks=blocks.filter(p=>!/^Fuente original:\s*ver nota original\.?$/i.test(rssPlain(p)));
+ }
  const cleaned=blocks.join('\n\n').replace(/\*{3,}/g,'**');
  // Las marcas de énfasis válidas conservan su formato; nunca mostrar delimitadores
  // huérfanos en el texto visible. No tocar etiquetas, enlaces ni notas originales.
  const rendered=richHtml(cleaned,mapImage).split(/(<[^>]+>)/g).map((part,i)=>i%2?part:part.replace(/\*+/g,'')).join('');
  const link=![false,'false'].includes(article.showSource)&&/^https:\/\/[^\s<>"']+$/i.test(String(article.sourceUrl||''))?'<p><a href="'+esc(article.sourceUrl)+'" target="_blank" rel="noopener noreferrer nofollow">Continuar leyendo en la fuente original.</a></p>':'';
- return rendered+(clipped?link:'');
+ return rendered+((clipped||capped)?link||'<p>Continuá leyendo en la fuente original.</p>':'');
 }

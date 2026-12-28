@@ -1,6 +1,6 @@
 import {readFrame,frameStyle} from './photo-frame.mjs';
 import {esc,dateAR} from './markdown.mjs';
-import {articleExcerpt} from './richtext.mjs?v=cnplus-portal19';
+import {articleExcerpt} from './richtext.mjs?v=rss20';
 export function newsCard(a,link,src,{summary=true}={}){
  return `<a class="news-card" href="${esc(link(a))}">${a.image?`<img loading="lazy" decoding="async" style="${frameStyle(readFrame(a.image))}" src="${esc(src(a.image))}" alt="${esc(a.imageAlt||'')}">`:''}<div class="news-card-copy"><span class="eyebrow">${esc(a.category||'Actualidad')}</span><h3>${esc(a.title)}</h3>${summary?`<p>${esc(articleExcerpt(a,110))}</p>`:''}<small>${a.columnistId&&a.authorName?esc(a.authorName)+' · ':''}${esc(dateAR(a.publishedAt))}</small></div></a>`;
 }
