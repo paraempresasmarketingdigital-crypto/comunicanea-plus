@@ -32,3 +32,8 @@ test('Relacionadas sin vencidas, duplicados ni la misma noticia',()=>{
  assert.deepEqual(related([items[0],local,items[1],items[1],{...items[3],expiresAt:'2001-01-01'}],items[0]),[items[1],local]);
  assert.match(readingTools(items[0],'https://example.org/nota-0/'),/https%3A%2F%2Fexample.org%2Fnota-0%2F/);
 });
+test('El número de capítulo no se usa como bajada',()=>{
+ const body='I\n\nDialogar con el escritor puede resultar en una experiencia desconcertante.';
+ assert.equal(articleSubtitle({origin:'rss',body}),body.slice(3));
+ assert.equal(articleSubtitle({origin:'rss',subtitle:'I'}),'');
+});

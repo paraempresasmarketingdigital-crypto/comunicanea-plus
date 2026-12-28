@@ -105,8 +105,10 @@ export function articleSubtitle(article){
  }
  const hasBody=Boolean(article.body)&&!String(article.body).startsWith(RICH_PREFIX);
  const paragraphs=rssBlocks(hasBody?article.body:article.subtitle);
- const first=paragraphs.find(p=>!/^#{1,6}\s/.test(p));
+ const candidates=paragraphs.filter(p=>!/^#{1,6}\s/.test(p)&&!/^([IVXLCDM]+|\d+)[.)]?$/i.test(rssPlain(p)));
+ const first=candidates.find(p=>rssPlain(p).length>=45)||candidates[0];
  const text=rssPlain(first||article.subtitle||'');
+ if(/^([IVXLCDM]+|\d+)[.)]?$/i.test(text))return '';
  if(!text)return '';
  const complete=sentences(text).filter(completeSentence);
  if(complete.length){

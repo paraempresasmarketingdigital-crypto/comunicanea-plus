@@ -5,7 +5,7 @@ import {safeUrl} from '../markdown.mjs';
 import {mediaUrl} from '../media-url.mjs';
 import {api,escaped,user,notify as baseNotify,humanDate} from '../api.js?v=nc8';
 import {readingTools,related} from '../reading.mjs';
-import {articleBodyHtml,articleSubtitle} from '../richtext.mjs';
+import {articleBodyHtml,articleSubtitle} from '../richtext.mjs?v=cnplus-portal19';
 export async function init(root,url,breaking,articleIdFromHtml){
 const $=s=>root.querySelector(s)||(breaking?.matches(s)?breaking:breaking?.querySelector(s))||null;
 const notify=(where,text,error=false)=>{const el=typeof where==='string'?$(where):where;if(el)baseNotify(el,text,error);};
