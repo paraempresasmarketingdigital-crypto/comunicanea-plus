@@ -3,6 +3,13 @@ name: Publicar noticias - ComunicaNEA+
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync.yml'
+      - 'APPS_SCRIPT/Code.gs'
+      - 'public/js/richtext.mjs'
+      - 'tests/rss-processing.test.mjs'
   schedule:
     - cron: '37 */3 * * *'
 
