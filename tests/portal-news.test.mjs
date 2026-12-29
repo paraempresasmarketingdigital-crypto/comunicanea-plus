@@ -37,3 +37,12 @@ test('El número de capítulo no se usa como bajada',()=>{
  assert.equal(articleSubtitle({origin:'rss',body}),body.slice(3));
  assert.equal(articleSubtitle({origin:'rss',subtitle:'I'}),'');
 });
+
+test('Lectura sin enlaces de retorno ni carteles de edición administrativa',async()=>{
+ const {readFileSync}=await import('node:fs');
+ for(const p of ['scripts/build.mjs','public/noticia.html','public/js/continuous/live-article.js'])assert.doesNotMatch(readFileSync(p,'utf8'),/Volver a la portada|Editar esta noticia/);
+ const common=readFileSync('public/js/common.js','utf8');
+ assert.doesNotMatch(common,/Editar esta noticia/);
+ assert.match(common,/if\(document\.querySelector\('\.article-layout article'\)\)\{[\s\S]*?return;/);
+ assert.match(common,/Administrar periódico/);
+});

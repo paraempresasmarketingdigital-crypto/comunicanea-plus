@@ -60,6 +60,11 @@ function refreshEditor(){
  if(publicPage){syncHeaderTV();void mountStreaming();}
  updateSocialPanel();
  editorObservers.forEach(o=>o.disconnect());editorObservers=[];document.querySelector('.editor-fab')?.remove();document.body.classList.remove('staff-editor');
+// Las noticias se leen sin controles administrativos incluso con sesión editorial.
+ if(document.querySelector('.article-layout article')){
+  document.querySelectorAll('.editor-article-link,.ad-editor-link').forEach(el=>el.remove());
+  return;
+ }
 const editorialUser=user();
 if(editorialUser&&['admin1','admin2','journalist'].includes(editorialUser.role)){
  document.body.classList.add('staff-editor');
@@ -68,7 +73,6 @@ if(editorialUser&&['admin1','admin2','journalist'].includes(editorialUser.role))
  fab.innerHTML=`<a href="/admin/#articles${current?'?category='+encodeURIComponent(current):''}">+ Redactar noticia</a><a href="/admin/#dashboard">Administrar periódico</a>`;
  document.body.append(fab);
  const admin=editorialUser.role!=='journalist';
- if(window.NC_ARTICLE_ID){const edit=document.createElement('a');edit.href='/admin/#articles?edit='+encodeURIComponent(window.NC_ARTICLE_ID);edit.textContent='✎ Editar esta noticia';edit.className='editor-article-link';document.querySelector('.article-layout article')?.prepend(edit);}
  if(admin){
   const open=document.createElement('button');open.type='button';open.textContent='✎ Editar portada';fab.prepend(open);
   open.onclick=async()=>{
