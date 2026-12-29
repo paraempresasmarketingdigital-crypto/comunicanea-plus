@@ -45,3 +45,15 @@ test('No duplicar la bajada ni perder una noticia breve',()=>{
  assert.equal(cleanNewsItem({...a,title:'**Título**'}).title,'Título');
  assert.equal(articleSubtitle({origin:'original',subtitle:'Texto propio'}),'Texto propio');
 });
+
+test('RSS limpia controles administrativos y recomendaciones, conserva el formato y el texto periodístico',()=>{
+ const html='<nav>Registrarse</nav><p>Una oración completa.</p><p>Publicidad</p><p>El equipo <strong>publicó la información</strong> y <em>explicó los detalles</em>.</p><h3>Más leídas</h3><p>Otra noticia ajena.</p>';
+ const body=gas.rssText(html);
+ assert.doesNotMatch(body,/Registrarse|Publicidad|Más leídas|Otra noticia ajena/);
+ assert.match(body,/\*\*publicó la información\*\*/);
+ assert.equal(gas.rssSubtitle(body,320),'Una oración completa.');
+ const legacy=rss('Iniciar sesión\n\nUna oración completa.\n\nTexto **importante** conservado.\n\n### Más leídas\n\nOtra noticia ajena.');
+ assert.equal(articleSubtitle(legacy),'Una oración completa.');
+ assert.match(articleBodyHtml(legacy),/<strong>importante<\/strong>/);
+ assert.doesNotMatch(articleBodyHtml(legacy),/Iniciar sesión|Más leídas|Otra noticia ajena|\*/);
+});

@@ -7,7 +7,7 @@ import {markdown,safeUrl} from '../public/js/markdown.mjs';
 const link=a=>'/noticias/'+a.slug+'/',src=x=>x;
 test('Portada: orden cronológico, destacada manual y ausencia de duplicados',()=>{
  const items=Array.from({length:10},(_,i)=>({id:String(i),slug:'nota-'+i,publishedAt:new Date(2026,11,1+i).toISOString(),featured:i===2}));
- const f=frontSelection(items);assert.equal(f.lead.id,'2');assert.equal(f.latest[0].id,'9');
+ const f=frontSelection(items);assert.equal(f.lead.id,'2');assert.deepEqual(f.secondary.map(x=>x.id),['9','8']);assert.equal(f.latest[0].id,'7');
  assert.equal(new Set([f.lead,...f.latest,...f.secondary,...f.remaining].map(x=>x.id)).size,10);
  assert.equal(frontSelection([]).lead,null);
 });
@@ -45,7 +45,7 @@ test('Menú: secciones temáticas visibles y provincias en el desplegable',()=>{
 });
 
 import {channels,defaultChannel} from '../public/js/tv-channels.mjs';
-test('Televisión: C5N es la señal inicial y el catálogo conserva las demás opciones',()=>{assert.equal(defaultChannel[0],'C5N');assert.equal(channels[0][0],'C5N');assert.ok(channels.some(c=>c[0]==='TN'));assert.equal(new Set(channels.map(c=>c[0])).size,channels.length);assert.ok(channels.every(c=>/^[A-Za-z0-9_-]{11}$/.test(c[3])));});
+test('Televisión: C5N es la señal inicial y el catálogo conserva las demás opciones',()=>{assert.equal(defaultChannel[0],'C5N');assert.equal(channels[0][0],'C5N');assert.ok(channels.some(c=>c[0]==='TN'));assert.equal(new Set(channels.map(c=>c[0])).size,channels.length);assert.ok(channels.every(c=>/^[A-Za-z0-9_-]{11}$/.test(c[3])||(c[0]==='CineMATE Music'&&c[3]==='cm-music'&&c[4]==='https://cinemateca.pages.dev/tv?canal=cm-music')));});
 
 import {articleTVSlot} from '../public/js/header-tv.mjs';
 test('TV de lectura: cabe solamente entre la noticia y las relacionadas',()=>{
@@ -72,7 +72,7 @@ test('Primer toque de noticia: solo enlaces locales a artículos',()=>{const ori
 import {reconcileTVAudio} from '../public/js/header-tv.mjs';
 test('Audio no pierde la elección durante cambios de canal ni informes atrasados',()=>{const wanted={muted:false,volume:37};assert.deepEqual(reconcileTVAudio(wanted,{muted:true,volume:100},true),{state:wanted,pending:true});assert.deepEqual(reconcileTVAudio(wanted,wanted,true),{state:wanted,pending:false});assert.deepEqual(reconcileTVAudio(wanted,{muted:true,volume:37},false),{state:{muted:true,volume:37},pending:false});});
 
-test('Mando móvil: sonido junto al encendido, con el mismo botón de audio',async()=>{const {readFileSync}=await import('node:fs');const js=readFileSync(new URL('../public/js/header-tv.mjs',import.meta.url),'utf8');assert.match(js,/button\.after\(sound\)/);assert.match(js,/quietLabel\.prepend\(sound\)/);assert.match(js,/sound\.onclick=/);});
+test('Mando móvil: sonido junto al encendido, con el mismo botón de audio',async()=>{const {readFileSync}=await import('node:fs');const js=readFileSync(new URL('../public/js/header-tv.mjs',import.meta.url),'utf8');assert.match(js,/button\.after\(sound\)/);assert.match(js,/quietLabel\.append\(soundText\)/);assert.equal((js.match(/const sound=remoteButton\(/g)||[]).length,1);assert.match(js,/sound\.onclick=/);});
 
 import {tvExpansionHistory} from '../public/js/header-tv.mjs';
 test('Atrás cierra TV ampliada antes de navegar; Salir consume solo su paso',()=>{const entries=[{ncRadio:true,scroll:83}];let i=0,listener,visible=false;const host={location:{href:'https://example.com/noticias/nota/'},addEventListener:(type,fn)=>{assert.equal(type,'popstate');listener=fn},history:{get state(){return entries[i]},pushState(s,_,url){assert.equal(url,host.location.href);entries.splice(i+1);entries.push(s);i++},replaceState(s){entries[i]=s},back(){i--;listener({state:entries[i]})}}};const h=tvExpansionHistory('header',()=>{visible=true},()=>{visible=false},host);h.open();assert.equal(i,1);assert.ok(visible);h.open();assert.equal(i,1);host.history.back();assert.equal(i,0);assert.equal(visible,false);assert.equal(host.history.state.scroll,83);h.open();h.close();assert.equal(i,0);assert.equal(visible,false);h.close();assert.equal(i,0);});

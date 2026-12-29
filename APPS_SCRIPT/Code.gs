@@ -203,10 +203,26 @@ function dashboard(u){const rs=name=>rows(name);return {articles:rs('Articles').
 function checkUrl(s){const v=clip(s,1000);return /^https:\/\//i.test(v)?v:'';}
 function stripText(s){return clip(String(s||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' '),20000);}
 /** Mantiene párrafos cuando el RSS entrega contenido HTML. */
+// Retirar únicamente elementos de navegación y publicidad, no frases de la noticia.
+function rssBoilerplate(s){
+ const plain=String(s||'').replace(/!\[[^\]]*\]\([^)]+\)/g,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/^[\s#>*-]+|\*+/g,'').trim();
+ if(/^(?:Temas en esta nota|Más leídas|Las más leídas|Noticias relacionadas|Notas relacionadas|También te puede interesar|Te puede interesar|Últimas noticias)(?:\s*[:.]?)$/i.test(plain))return 'end';
+ if(/^(?:Imagen|Publicidad|Espacio publicitario|Compartir|Compartir noticia|Iniciar sesión|Registrarse|Suscribirse|Suscríbete|Suscribite|Cerrar sesión|Aceptar cookies|Volver al inicio|Leer más|Ver más|Menú|Newsletter)(?:\s*[:.]?)$/i.test(plain))return 'skip';
+ return '';
+}
 function rssText(s){
- let text=String(s||'').replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<\/(?:p|h[1-6]|div|section|article|blockquote)\s*>/gi,'\n\n').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;/g,"'").replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n\s*\n\s*\n+/g,'\n\n').trim();
- text=text.replace(/(?:^|\n)\s*#{1,6}\s+Temas en esta nota\s*(?:\n|$)[\s\S]*/i,'');
- text=text.split(/\n\s*\n/).filter(b=>! /^(?:[-*]\s*)?(?:Imagen|Publicidad|Espacio publicitario)\s*$/i.test(b.trim())).join('\n\n');
+ let text=String(s||'').replace(/<(script|style|nav|aside|footer|form|button)[^>]*>[\s\S]*?<\/\1>/gi,'')
+  .replace(/<h([1-6])\b[^>]*>/gi,(_,n)=>'\n\n'+(Number(n)<=2?'## ':'### '))
+  .replace(/<\/?(?:strong|b)\b[^>]*>/gi,'**').replace(/<\/?(?:em|i)\b[^>]*>/gi,'*')
+  .replace(/<\/(?:p|h[1-6]|div|section|article|blockquote|li)\s*>/gi,'\n\n').replace(/<li\b[^>]*>/gi,'- ')
+  .replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;/g,"'").replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n\s*\n\s*\n+/g,'\n\n').trim();
+ const blocks=[];
+ for(const block of text.split(/\n\s*\n/)){
+  const kind=rssBoilerplate(block);
+  if(kind==='end')break;
+  if(kind!=='skip'&&block.trim())blocks.push(block.trim());
+ }
+ text=blocks.join('\n\n');
  // Sheets limita a 50.000 caracteres por celda; conservar hasta 40.000 sin cortar palabras.
  if(text.length>40000){
   const at=text.lastIndexOf('\n\n',39500);
@@ -217,7 +233,7 @@ function rssText(s){
  return text;
 }
 function rssSubtitle(s,max){
- const text=String(s||'').split(/\n\s*\n/).find(p=>p.trim()&&!/^(?:[IVXLCDM]+|\d+)[.)]?$/i.test(p.trim())&&!/^#{1,6}\s/.test(p.trim()))||'';
+ const text=String(s||'').split(/\n\s*\n/).find(p=>p.trim()&&!rssBoilerplate(p)&&!/^(?:[IVXLCDM]+|\d+)[.)]?$/i.test(p.trim())&&!/^#{1,6}\s/.test(p.trim()))||'';
  const plain=text.replace(/!\[[^\]]*\]\([^)]+\)/g,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*+/g,'').replace(/\s+/g,' ').trim();
  if(plain.length<=max)return plain;
  const prefix=plain.slice(0,max+1);

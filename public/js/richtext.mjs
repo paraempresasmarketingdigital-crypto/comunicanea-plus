@@ -73,13 +73,20 @@ export function restoreArticleParagraphs(article){
  return blocks.map(b=>b===block?pieces.join('\n\n'):b).join('\n\n');
 }
 // El RSS puede contener Markdown incompleto y restos del sitio de origen.
+function rssBoilerplate(value){
+ const plain=rssPlain(value).replace(/^[\s#>*-]+/,'').trim();
+ if(/^(?:Temas en esta nota|Más leídas|Las más leídas|Noticias relacionadas|Notas relacionadas|También te puede interesar|Te puede interesar|Últimas noticias)(?:\s*[:.]?)$/i.test(plain))return 'end';
+ if(/^(?:Imagen|Publicidad|Espacio publicitario|Compartir|Compartir noticia|Iniciar sesión|Registrarse|Suscribirse|Suscríbete|Suscribite|Cerrar sesión|Aceptar cookies|Volver al inicio|Leer más|Ver más|Menú|Newsletter)(?:\s*[:.]?)$/i.test(plain))return 'skip';
+ return '';
+}
 function rssBlocks(value){
  const blocks=String(value||'').replace(/\r\n?/g,'\n').trim().split(/\n\s*\n/);
  const result=[];
  for(const raw of blocks){
   const block=raw.trim();
-  if(/^#{1,6}\s+Temas en esta nota\s*$/i.test(block))break;
-  if(/^(?:[-*]\s*)?(?:Imagen|Publicidad|Espacio publicitario)\s*$/i.test(rssPlain(block)))continue;
+  const kind=rssBoilerplate(block);
+  if(kind==='end')break;
+  if(kind==='skip')continue;
   if(block)result.push(block);
  }
  return result;
@@ -110,7 +117,7 @@ export function articleSubtitle(article){
  const paragraphs=rssBlocks(hasBody?article.body:article.subtitle);
  const candidates=paragraphs.filter(p=>rssPlain(p)!==article.title&&!/^#{1,6}\s/.test(p)&&!/^([IVXLCDM]+|\d+)[.)]?$/i.test(rssPlain(p)));
  const first=candidates.find(p=>rssPlain(p).length>=45)||candidates[0];
- const text=rssPlain(first||article.subtitle||'');
+ const text=rssPlain(first||(!hasBody?article.subtitle:''));
  if(/^([IVXLCDM]+|\d+)[.)]?$/i.test(text))return '';
  if(!text)return '';
  const complete=sentences(text).filter(completeSentence);
@@ -145,7 +152,7 @@ export function cleanNewsItem(a){
 export function articleBodyHtml(article,mapImage=x=>x){
  const body=restoreArticleParagraphs(article);
  if(article?.origin!=='rss'||body.startsWith(RICH_PREFIX))return richHtml(body,mapImage);
- let blocks=rssBlocks(body);
+ let blocks=rssBlocks(body).filter(p=>rssPlain(p)!==rssPlain(article.title));
  // El límite histórico de 14.000 caracteres cortaba incluso palabras.
  const capped=blocks.at(-1)==='Continuá leyendo en la fuente original.';
  if(capped)blocks.pop();
