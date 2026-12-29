@@ -31,6 +31,7 @@ test('Las vistas previas, la selección manual y la importación programada usan
  assert.equal(saved.length,2);
  for(const x of saved){
   assert.equal(x.title,'Un titular');
+  assert.equal(x.feedUrl,feed.url);
   assert.equal(x.subtitle,'Primera oración completa.');
   assert.equal(x.image,'https://example.org/foto.jpg');
   assert.ok(x.body.length>14000);
@@ -56,4 +57,45 @@ test('RSS limpia controles administrativos y recomendaciones, conserva el format
  assert.equal(articleSubtitle(legacy),'Una oración completa.');
  assert.match(articleBodyHtml(legacy),/<strong>importante<\/strong>/);
  assert.doesNotMatch(articleBodyHtml(legacy),/Iniciar sesión|Más leídas|Otra noticia ajena|\*/);
+});
+
+test('Cuota por URL RSS, no por firma editorial; deduplicación global por URL de noticia',()=>{
+ const feeds=[
+  {id:'a',name:'Equipo de redacción',url:'https://a.example/rss',enabled:true,limitPerDay:1},
+  {id:'b',name:'Equipo de redacción',url:'https://b.example/rss',enabled:true,limitPerDay:2},
+  {id:'c',name:'Otra firma',url:'https://a.example/rss',enabled:true,limitPerDay:1}
+ ];
+ const item=(link)=>({title:'Titular completo',link,summary:'Texto completo.',category:'Actualidad'});
+ const byFeed={
+  [feeds[0].url]:[item('https://a.example/previa'),item('https://a.example/nueva')],
+  [feeds[1].url]:[item('https://a.example/previa'),item('https://b.example/nueva'),item('https://b.example/segunda'),item('https://b.example/tercera')]
+ };
+ const a={origin:'rss',sourceName:'Equipo de redacción',sourceUrl:'https://a.example/previa',feedUrl:feeds[0].url,importedAt:new Date().toISOString()};
+ const legacy={origin:'rss',sourceName:'Equipo de redacción',sourceUrl:'https://b.example/segunda',importedAt:new Date().toISOString()};
+ const articles=[a,legacy],saved=[];
+ Object.assign(gas,{parseFeed:url=>byFeed[url],rows:n=>n==='Feeds'?feeds:n==='Articles'?articles.slice():[],put:(n,x)=>{if(n==='Articles'){saved.push(x);articles.push(x)}},Utilities:{formatDate:()=> '2026-12-29',getUuid:()=>String(articles.length+10000000)}});
+ const result=gas.importFeeds();
+ assert.equal(result.added,1);
+ assert.equal(result.results[0].alreadyToday,1);
+ assert.equal(result.results[1].alreadyToday,1);
+ assert.equal(result.results[1].added,1);
+ assert.equal(result.results[2].added,0);
+ assert.equal(saved[0].sourceUrl,'https://b.example/nueva');
+ assert.equal(saved[0].feedUrl,feeds[1].url);
+ assert.equal(saved[0].authorName,'Equipo de redacción');
+ assert.equal(gas.importFeeds().added,0);
+});
+
+test('El campo interno feedUrl se agrega a la hoja existente sin modificar las filas anteriores',()=>{
+ const headers=['id','sourceUrl'],data=[['anterior','https://example.org/anterior']];
+ let max=2;
+ const sh={getLastColumn:()=>headers.length,getMaxColumns:()=>max,insertColumnAfter:()=>{max++},getRange:(row,col)=>({getValues:()=>[headers.slice()],setValue:v=>{headers[col-1]=v}}),appendRow:row=>data.push(Array.from(row))};
+ const ctx=vm.createContext({SpreadsheetApp:{openById:()=>({getSheetByName:()=>sh})},PropertiesService:{getScriptProperties:()=>({getProperty:()=> 'test'})}});
+ vm.runInContext(code,ctx);
+ ctx.rows=()=>[];
+ ctx.put('Articles',{id:'nuevo',sourceUrl:'https://example.org/nuevo',feedUrl:'https://example.org/rss'});
+ assert.deepEqual(headers,['id','sourceUrl','feedUrl']);
+ assert.deepEqual(data[0],['anterior','https://example.org/anterior']);
+ assert.deepEqual(data[1],['nuevo','https://example.org/nuevo','https://example.org/rss']);
+ assert.equal(max,3);
 });

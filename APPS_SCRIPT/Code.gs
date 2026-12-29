@@ -7,7 +7,7 @@
 const NC = {
   sheets: {
     Users:['id','email','name','role','hash','salt','status','createdAt','sessionVer','mustChangePassword'],
-    Articles:['id','slug','title','subtitle','body','image','imageAlt','category','authorId','authorName','status','featured','sourceName','sourceUrl','showSource','origin','importedAt','publishedAt','expiresAt','permanent','createdAt','updatedAt','updatedBy','version','seoDescription','videoUrl','columnistId'],
+    Articles:['id','slug','title','subtitle','body','image','imageAlt','category','authorId','authorName','status','featured','sourceName','sourceUrl','showSource','origin','importedAt','publishedAt','expiresAt','permanent','createdAt','updatedAt','updatedBy','version','seoDescription','videoUrl','columnistId','feedUrl'],
     Columnists:['id','name','bio','image','createdAt','updatedAt','profession','instagram','facebook','youtube','website','works'],
     Versions:['id','articleId','version','editorId','snapshot','at'],
     Feeds:['id','name','url','enabled','limitPerDay','lastRun','lastError','lastCount'],
@@ -56,7 +56,13 @@ function rows(name) {
   if(['Settings','Users','Categories'].includes(name))_rowCache[name]=data;return data.map(x=>({...x}));
 }
 function put(name,item,key='id') {
-  const sh=sheet(name),heads=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String),match=rows(name).find(x=>String(x[key])===String(item[key]));
+  const sh=sheet(name),heads=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String);
+  // Migración automática y aditiva: no reinstalar ni modificar registros anteriores.
+  if(name==='Articles'&&item.feedUrl&&!heads.includes('feedUrl')){
+    if(sh.getMaxColumns()<=heads.length)sh.insertColumnAfter(heads.length);
+    sh.getRange(1,heads.length+1).setValue('feedUrl');heads.push('feedUrl');
+  }
+  const match=rows(name).find(x=>String(x[key])===String(item[key]));
   const data=heads.map(h=>item[h]===undefined?'':item[h]);
   if(match)sh.getRange(match.__row,1,1,heads.length).setValues([data]);else sh.appendRow(data);
   delete _rowCache[name];return item;
@@ -296,7 +302,7 @@ function articleSave(p,u){
     category:columnist?'Opinión':clip(d.category||'Sociedad',90),authorId:old?.authorId||u.id,authorName:columnist?columnist.name:clip(d.authorName||old?.authorName||u.name,100),columnistId,
     status,featured:bool(d.featured),sourceName:clip(d.sourceName||old?.sourceName,180),sourceUrl:checkUrl(d.sourceUrl||old?.sourceUrl),
     showSource:d.showSource===undefined?(old?.showSource===undefined?true:bool(old.showSource)):bool(d.showSource),
-    origin:old?.origin||'original',importedAt:old?.importedAt||'',
+    origin:old?.origin||'original',importedAt:old?.importedAt||'',feedUrl:old?.feedUrl||'',
     publishedAt:status==='published'?(old?.publishedAt||now):(old?.publishedAt||''),
     expiresAt:(columnist||bool(d.permanent))?'':(old?.expiresAt||(old?.origin==='rss'?new Date(Date.parse(old.importedAt||now)+72*3600000).toISOString():'')),permanent:!!columnist||bool(d.permanent),
     createdAt:old?.createdAt||now,updatedAt:now,updatedBy:u.id,version:ver,
@@ -598,7 +604,7 @@ function feedPublishSelected(p,u){
     const x={id,slug:(slug(item.title)||'noticia')+'-'+id.slice(0,8),title:item.title,
       subtitle:rssSubtitle(summary,320),body:summary,image:item.image,imageAlt:'',category:item.category||'Actualidad',
       authorId:u.id,authorName:f.name,status:'published',featured:false,sourceName:f.name,
-      sourceUrl:item.link,showSource:true,origin:'rss',importedAt:now,publishedAt:now,
+      sourceUrl:item.link,feedUrl:checkUrl(f.url),showSource:true,origin:'rss',importedAt:now,publishedAt:now,
       expiresAt:new Date(Date.now()+72*3600000).toISOString(),permanent:false,
       createdAt:now,updatedAt:now,updatedBy:u.id,version:1,seoDescription:rssSubtitle(summary,300),videoUrl:''};
     put('Articles',x);added.push(x);logAudit(u,'rss_selected','article',id,f.name);
@@ -610,18 +616,23 @@ function importFeeds(){
   let added=0,results=[];
   fs.forEach(f=>{
     try{
-      const items=parseFeed(f.url);if(!items.length)throw new Error('RSS sin noticias utilizables');let count=art.filter(x=>x.origin==='rss'&&x.sourceName===f.name&&String(x.importedAt||'').slice(0,10)===day).length;
-      // La cuota diaria se computa con la fecha local argentina.
-      count=art.filter(x=>x.origin==='rss'&&x.sourceName===f.name&&x.importedAt&&Utilities.formatDate(new Date(x.importedAt),'America/Argentina/Buenos_Aires','yyyy-MM-dd')===day).length;
+      const items=parseFeed(f.url);if(!items.length)throw new Error('RSS sin noticias utilizables');
+      const feedUrl=checkUrl(f.url),currentLinks=new Set(items.map(x=>x.link));
+      // La firma editorial es independiente. Para las notas antiguas sin feedUrl,
+      // sólo contar coincidencias de URL de artículo presentes en este RSS.
+      let count=art.filter(x=>x.origin==='rss'&&x.importedAt&&
+        Utilities.formatDate(new Date(x.importedAt),'America/Argentina/Buenos_Aires','yyyy-MM-dd')===day&&
+        (x.feedUrl?checkUrl(x.feedUrl)===feedUrl:currentLinks.has(x.sourceUrl))).length;
+      const initialCount=count,limit=Number(f.limitPerDay||2);
       let c=0;
-      for(let i=0;i<items.length&&count<Number(f.limitPerDay||2);i++){
+      for(let i=0;i<items.length&&count<limit;i++){
         const item=items[i];if(art.some(x=>x.sourceUrl===item.link))continue;
         const id=uid(),now=iso(),excerpt=item.summary||'Leé la noticia completa en el medio de origen.';
-        const x={id,slug:(slug(item.title)||'noticia')+'-'+id.slice(0,8),title:item.title,subtitle:rssSubtitle(excerpt,320),body:excerpt,image:item.image,imageAlt:'',category:item.category||'Actualidad',authorId:'RSS',authorName:f.name,status:'published',featured:false,sourceName:f.name,sourceUrl:item.link,showSource:true,origin:'rss',importedAt:now,publishedAt:now,expiresAt:new Date(Date.now()+72*3600000).toISOString(),permanent:false,createdAt:now,updatedAt:now,updatedBy:'RSS',version:1,seoDescription:rssSubtitle(excerpt,300),videoUrl:''};
+        const x={id,slug:(slug(item.title)||'noticia')+'-'+id.slice(0,8),title:item.title,subtitle:rssSubtitle(excerpt,320),body:excerpt,image:item.image,imageAlt:'',category:item.category||'Actualidad',authorId:'RSS',authorName:f.name,status:'published',featured:false,sourceName:f.name,sourceUrl:item.link,feedUrl:checkUrl(f.url),showSource:true,origin:'rss',importedAt:now,publishedAt:now,expiresAt:new Date(Date.now()+72*3600000).toISOString(),permanent:false,createdAt:now,updatedAt:now,updatedBy:'RSS',version:1,seoDescription:rssSubtitle(excerpt,300),videoUrl:''};
         put('Articles',x);art.push(x);count++;c++;added++;
       }
-      f.lastRun=iso();f.lastError='';f.lastCount=c;put('Feeds',f);results.push({name:f.name,ok:true,fetched:items.length,added:c});
-    }catch(e){f.lastRun=iso();f.lastError=clip(e.message||e,240);f.lastCount=0;put('Feeds',f);results.push({name:f.name,ok:false,error:f.lastError});}
+      f.lastRun=iso();f.lastError='';f.lastCount=c;put('Feeds',f);results.push({name:f.name,url:feedUrl,ok:true,fetched:items.length,added:c,alreadyToday:initialCount,limit});
+    }catch(e){f.lastRun=iso();f.lastError=clip(e.message||e,240);f.lastCount=0;put('Feeds',f);results.push({name:f.name,url:checkUrl(f.url),ok:false,error:f.lastError});}
   });
   return {added,results};
 }
